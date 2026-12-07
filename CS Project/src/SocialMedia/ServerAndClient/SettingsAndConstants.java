@@ -14,7 +14,8 @@ import java.net.UnknownHostException;
  */
 public class SettingsAndConstants {
     public static final int SERVER_PORT = 4242;
-    public static final String SERVER_HOST = "76.11.165.202";
+    // Run the server on this machine by default. Pass -Dthewall.host=<address> to reach one elsewhere.
+    public static final String SERVER_HOST = System.getProperty("thewall.host", "localhost");
     public static final boolean LOCALHOST = false;
 
     public static final String WELCOME_MESSAGE_SERVER = "   _____            _       _   __  __          _ _         _____           _           _   \n" +

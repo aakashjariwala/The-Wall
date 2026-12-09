@@ -28,6 +28,8 @@ public class UserClient extends Thread {
     public ObjectOutputStream objectOutputStream = null;
     public ObjectInputStream objectInputStream = null;
     boolean oISUsed = false;
+    /** Every request and its reply go through this lock, since the refresh thread and the windows share one socket. */
+    public static final Object LOCK = new Object();
 
     public UserClient() {
         try {
@@ -36,12 +38,16 @@ public class UserClient extends Thread {
             objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
             objectInputStream = new ObjectInputStream(socket.getInputStream());
         } catch (IOException e) {
-            e.printStackTrace();
-            System.err.print("IO Exception");
+            System.err.println("Can't reach the server at " + SettingsAndConstants.SERVER_HOST + ":" + SettingsAndConstants.SERVER_PORT);
         }
     }
 
     // Gets profile with desired username, returns null if doesn't exist
+    /** True when the constructor managed to connect to the server. */
+    public boolean isConnected() {
+        return socket != null && socket.isConnected() && objectInputStream != null;
+    }
+
     public static Profile getProfileWith(String username) {
         for (Profile profile : profilesList) {
             if (profile.getUsername().equalsIgnoreCase(username)) {
@@ -57,195 +63,213 @@ public class UserClient extends Thread {
 
 
     public boolean login(String username, String rawPassword) throws IOException {
-        try {
+        synchronized (LOCK) {
+            try {
 
 
-            if(!socket.isConnected()){
-                if(!SettingsAndConstants.LOCALHOST)
-                    socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
-                else
-                    socket = new Socket(InetAddress.getLocalHost(), SettingsAndConstants.SERVER_PORT);
-                objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
-                objectInputStream = new ObjectInputStream(socket.getInputStream());
-            }
+                if(!socket.isConnected()){
+                    if(!SettingsAndConstants.LOCALHOST)
+                        socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
+                    else
+                        socket = new Socket(InetAddress.getLocalHost(), SettingsAndConstants.SERVER_PORT);
+                    objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
+                    objectInputStream = new ObjectInputStream(socket.getInputStream());
+                }
 
-            System.out.println("Wrote UTF");
-            objectOutputStream.writeUTF("see users");
-            objectOutputStream.flush();
-            objectOutputStream.reset();
-            profilesList = (ArrayList<Profile>) objectInputStream.readObject();
+                System.out.println("Wrote UTF");
+                objectOutputStream.writeUTF("see users");
+                objectOutputStream.flush();
+                objectOutputStream.reset();
+                profilesList = (ArrayList<Profile>) objectInputStream.readObject();
 
 
-            for (Profile p : profilesList) {
-                if (p.username.equals(username)) {
-                    System.out.println(p.getUsername());
-                    if (p.rawPassword.equals(rawPassword)) {
-                        profile = p;
-                        return true;
+                for (Profile p : profilesList) {
+                    if (p.username.equals(username)) {
+                        System.out.println(p.getUsername());
+                        if (p.rawPassword.equals(rawPassword)) {
+                            profile = p;
+                            return true;
+                        }
                     }
                 }
+            } catch (ClassNotFoundException e) {
+                e.printStackTrace();
             }
-        } catch (ClassNotFoundException e) {
-            e.printStackTrace();
+            return false;
         }
-        return false;
     }
 
     public void createAccount(String name, int age, String email, String website, ArrayList<String> interests,
                               FriendsList friendsList, String aboutMe, String username, String rawPassword) throws IOException {
-        if(!socket.isConnected()){
-            socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
-            objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
-            objectInputStream = new ObjectInputStream(socket.getInputStream());
+        synchronized (LOCK) {
+            if(!socket.isConnected()){
+                socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
+                objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
+                objectInputStream = new ObjectInputStream(socket.getInputStream());
+            }
+            objectOutputStream.writeUTF("create profile");
+            System.out.println("Wrote UTF");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            objectOutputStream.writeObject(new Profile(name, age, email, website, interests, friendsList, aboutMe, username, rawPassword));
+            System.out.println("Wrote Profile: " + new Profile(name, age, email, website, interests, friendsList, aboutMe, username, rawPassword).getName());
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            oISUsed = true;
         }
-        objectOutputStream.writeUTF("create profile");
-        System.out.println("Wrote UTF");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        objectOutputStream.writeObject(new Profile(name, age, email, website, interests, friendsList, aboutMe, username, rawPassword));
-        System.out.println("Wrote Profile: " + new Profile(name, age, email, website, interests, friendsList, aboutMe, username, rawPassword).getName());
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        oISUsed = true;
     }
 
     public void updateAccount(Profile profile) throws IOException {
-        if(!socket.isConnected()){
-            socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
-            objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
-            objectInputStream = new ObjectInputStream(socket.getInputStream());
+        synchronized (LOCK) {
+            if(!socket.isConnected()){
+                socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
+                objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
+                objectInputStream = new ObjectInputStream(socket.getInputStream());
+            }
+            objectOutputStream.writeUTF("update profile");
+            System.out.println("Wrote UTF");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            objectOutputStream.writeObject(profile);
+            System.out.println("Wrote Profile: " + profile.getName());
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            oISUsed = true;
         }
-        objectOutputStream.writeUTF("update profile");
-        System.out.println("Wrote UTF");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        objectOutputStream.writeObject(profile);
-        System.out.println("Wrote Profile: " + profile.getName());
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        oISUsed = true;
     }
 
     public void deleteAccount(Profile profile) throws IOException {
-        if(!socket.isConnected()){
-            socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
-            objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
-            objectInputStream = new ObjectInputStream(socket.getInputStream());
+        synchronized (LOCK) {
+            if(!socket.isConnected()){
+                socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
+                objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
+                objectInputStream = new ObjectInputStream(socket.getInputStream());
+            }
+            objectOutputStream.writeUTF("delete profile");
+            System.out.println("Wrote UTF");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            objectOutputStream.writeObject(profile);
+            System.out.println("Wrote Profile: " + profile.getName());
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            oISUsed = true;
         }
-        objectOutputStream.writeUTF("delete profile");
-        System.out.println("Wrote UTF");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        objectOutputStream.writeObject(profile);
-        System.out.println("Wrote Profile: " + profile.getName());
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        oISUsed = true;
     }
 
     public void refreshPage() throws IOException {
-        if(!socket.isConnected()){
-            socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
-            objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
-            objectInputStream = new ObjectInputStream(socket.getInputStream());
-        }
-        objectOutputStream.writeUTF("see users");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        try {
-            profilesList = (ArrayList<Profile>) objectInputStream.readObject();
-        } catch (ClassNotFoundException e) {
-            e.printStackTrace();
-        }
-        System.out.println("Asked for users, size: " + profilesList.size());
-
-        for(Profile p : profilesList){
-            if(p.getUsername().equals(profile.getUsername())){
-                profile = p;
+        synchronized (LOCK) {
+            if(!socket.isConnected()){
+                socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
+                objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
+                objectInputStream = new ObjectInputStream(socket.getInputStream());
             }
+            objectOutputStream.writeUTF("see users");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            try {
+                profilesList = (ArrayList<Profile>) objectInputStream.readObject();
+            } catch (ClassNotFoundException e) {
+                e.printStackTrace();
+            }
+            System.out.println("Asked for users, size: " + profilesList.size());
+
+            for(Profile p : profilesList){
+                if(profile != null && p.getUsername().equals(profile.getUsername())){
+                    profile = p;
+                }
+            }
+            oISUsed = true;
         }
-        oISUsed = true;
     }
 
     public void refreshPageNoLogin() throws IOException {
-        if(!socket.isConnected()){
-            socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
-            objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
-            objectInputStream = new ObjectInputStream(socket.getInputStream());
+        synchronized (LOCK) {
+            if(!socket.isConnected()){
+                socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
+                objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
+                objectInputStream = new ObjectInputStream(socket.getInputStream());
+            }
+            objectOutputStream.writeUTF("see users");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            try {
+                profilesList = (ArrayList<Profile>) objectInputStream.readObject();
+            } catch (ClassNotFoundException e) {
+                e.printStackTrace();
+            }
+            System.out.println("Asked for users, size: " + profilesList.size());
+            oISUsed = true;
         }
-        objectOutputStream.writeUTF("see users");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        try {
-            profilesList = (ArrayList<Profile>) objectInputStream.readObject();
-        } catch (ClassNotFoundException e) {
-            e.printStackTrace();
-        }
-        System.out.println("Asked for users, size: " + profilesList.size());
-        oISUsed = true;
     }
 
     public void addFriend(Profile profile) throws IOException {
-        if(!socket.isConnected()){
-            socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
-            objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
-            objectInputStream = new ObjectInputStream(socket.getInputStream());
+        synchronized (LOCK) {
+            if(!socket.isConnected()){
+                socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
+                objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
+                objectInputStream = new ObjectInputStream(socket.getInputStream());
+            }
+            objectOutputStream.writeUTF("add friend");
+            System.out.println("Wrote UTF");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            objectOutputStream.writeObject(profile);
+            System.out.println("Wrote Profile: ");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            objectOutputStream.writeObject(UserClient.profile);
+            System.out.println("Wrote Profile: ");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            oISUsed = true;
         }
-        objectOutputStream.writeUTF("add friend");
-        System.out.println("Wrote UTF");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        objectOutputStream.writeObject(profile);
-        System.out.println("Wrote Profile: ");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        objectOutputStream.writeObject(UserClient.profile);
-        System.out.println("Wrote Profile: ");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        oISUsed = true;
     }
 
     public void cancelFriendRequest(Profile profile) throws IOException {
-        if(!socket.isConnected()){
-            socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
-            objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
-            objectInputStream = new ObjectInputStream(socket.getInputStream());
+        synchronized (LOCK) {
+            if(!socket.isConnected()){
+                socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
+                objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
+                objectInputStream = new ObjectInputStream(socket.getInputStream());
+            }
+            objectOutputStream.writeUTF("cancel friend");
+            System.out.println("Cancelled Friend Request");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            objectOutputStream.writeObject(profile);
+            System.out.println("Wrote profile to be cancelled: ");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            objectOutputStream.writeObject(UserClient.profile);
+            System.out.println("Wrote your profile: ");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            oISUsed = true;
         }
-        objectOutputStream.writeUTF("cancel friend");
-        System.out.println("Cancelled Friend Request");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        objectOutputStream.writeObject(profile);
-        System.out.println("Wrote profile to be cancelled: ");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        objectOutputStream.writeObject(UserClient.profile);
-        System.out.println("Wrote your profile: ");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        oISUsed = true;
     }
 
     public void acceptFriend(Profile profile) throws IOException {
-        if(!socket.isConnected()){
-            socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
-            objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
-            objectInputStream = new ObjectInputStream(socket.getInputStream());
+        synchronized (LOCK) {
+            if(!socket.isConnected()){
+                socket = new Socket(SettingsAndConstants.SERVER_HOST, SettingsAndConstants.SERVER_PORT);
+                objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
+                objectInputStream = new ObjectInputStream(socket.getInputStream());
+            }
+            objectOutputStream.writeUTF("accept friend");
+            System.out.println("Wrote UTF");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            objectOutputStream.writeObject(profile);
+            System.out.println("Wrote Profile: ");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            objectOutputStream.writeObject(UserClient.profile);
+            System.out.println("Wrote Profile: ");
+            objectOutputStream.flush();
+            objectOutputStream.reset();
+            oISUsed = true;
         }
-        objectOutputStream.writeUTF("accept friend");
-        System.out.println("Wrote UTF");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        objectOutputStream.writeObject(profile);
-        System.out.println("Wrote Profile: ");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        objectOutputStream.writeObject(UserClient.profile);
-        System.out.println("Wrote Profile: ");
-        objectOutputStream.flush();
-        objectOutputStream.reset();
-        oISUsed = true;
     }
     public void run() {
         if(!socket.isConnected()){
@@ -261,30 +285,23 @@ public class UserClient extends Thread {
         System.out.println("Client Address: " + address);
         try {
             line = "see users";
-            objectOutputStream.reset();
-            objectOutputStream.writeUTF("see users");
-            objectOutputStream.flush();
-            objectOutputStream.reset();
-            while (line.compareToIgnoreCase("quit") != 0 && running.get()) {
-                if ("see users".equals(line)) {
+            while (running.get()) {
+                synchronized (LOCK) {
+                    objectOutputStream.writeUTF("see users");
+                    objectOutputStream.flush();
+                    objectOutputStream.reset();
                     profilesList = (ArrayList<Profile>) objectInputStream.readObject();
-                    for(Profile p : profilesList){
-                        if(p.getUsername().equals(profile.getUsername())){
+                    for (Profile p : profilesList) {
+                        if (profile != null && p.getUsername().equals(profile.getUsername())) {
                             profile = p;
                         }
                     }
                 }
-                objectOutputStream.writeUTF(line);
-                objectOutputStream.flush();
-                objectOutputStream.reset();
                 try {
-                    Thread.sleep(333);
+                    Thread.sleep(1000);
                 } catch (InterruptedException e) {
-                    e.printStackTrace();
+                    break;
                 }
-                /* objectOutputStream.writeUTF(line);
-                objectOutputStream.flush();
-                objectOutputStream.reset(); */
             }
             if(!running.get() && socket.isConnected()){
                 objectInputStream.close();

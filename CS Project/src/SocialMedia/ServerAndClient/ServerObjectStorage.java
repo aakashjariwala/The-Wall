@@ -17,8 +17,9 @@ import java.util.ArrayList;
 public class ServerObjectStorage {
     public volatile ArrayList<Profile> users = new ArrayList<>();
 
-    public void saveUsersToDatabase() {
+    public synchronized void saveUsersToDatabase() {
         File dir = new File("UsernameFiles");
+        dir.mkdirs(); // a fresh checkout or another working directory may not have it yet
         File[] directoryListing = dir.listFiles();
         assert directoryListing != null;
         for(File file : directoryListing)

@@ -1,5 +1,6 @@
 package SocialMedia.ServerAndClient;
 
+import SocialMedia.FriendsList;
 import SocialMedia.Profile;
 
 import java.io.*;
@@ -54,6 +55,7 @@ public class ServerClientThread extends Thread {
             if (!line.equals("see users"))
                 System.out.println(line);
             while (line.compareToIgnoreCase("quit") != 0) {
+                synchronized (serverObjectStorage) {
                 switch (line) {
                     case "see users":
                         objectOutputStream.writeObject(serverObjectStorage.users);
@@ -79,14 +81,18 @@ public class ServerClientThread extends Thread {
                         System.out.println("User has deleted their account");
                         try {
                             Profile temp2 = (Profile) objectInputStream.readObject();
+                            final String username = temp2.getUsername();
                             System.out.println("remove " + temp2.getName());
                             for (Profile p : serverObjectStorage.users) {
                                 if (p.getUsername().equals(temp2.getUsername())) {
                                     temp2 = p;
                                 }
                             }
-                            for (Profile i : temp2.getFriendsList().friends) {
-                                i.getFriendsList().removeFriend(temp2);
+                            for (Profile i : serverObjectStorage.users) {
+                                FriendsList fl = i.getFriendsList();
+                                fl.removeFriend(temp2);
+                                fl.incomingFriendRequests.removeIf(r -> r.getUsername().equals(username));
+                                fl.outgoingFriendRequests.removeIf(r -> r.getUsername().equals(username));
                             }
                             serverObjectStorage.users.remove(temp2);
                             serverObjectStorage.saveUsersToDatabase();
@@ -106,8 +112,14 @@ public class ServerClientThread extends Thread {
                             }
                             System.out.println("Updated " + temp3.getName());
                             if (!(toCopyTo == null)) {
-                                serverObjectStorage.users.remove(toCopyTo);
-                                serverObjectStorage.users.add(temp3);
+                                // Copy the edited fields onto the server's copy, so everyone else's friend
+                                // lists keep pointing at the same object.
+                                toCopyTo.setName(temp3.getName());
+                                toCopyTo.setEmail(temp3.getEmail());
+                                toCopyTo.setWebsite(temp3.getWebsite());
+                                toCopyTo.setInterests(temp3.getInterests());
+                                toCopyTo.setAboutMe(temp3.getAboutMe());
+                                toCopyTo.setRawPassword(temp3.getRawPassword());
                                 serverObjectStorage.saveUsersToDatabase();
                             } else {
                                 System.out.println("Cant update user, name is null");
@@ -134,11 +146,15 @@ public class ServerClientThread extends Thread {
                                 profile2.friendsList.addFriend(profile1);
                                 profile1.friendsList.incomingFriendRequests.remove(profile2);
                                 profile2.friendsList.outgoingFriendRequests.remove(profile1);
+                                profile2.friendsList.incomingFriendRequests.remove(profile1);
+                                profile1.friendsList.outgoingFriendRequests.remove(profile2);
                                 System.out.println(profile1.getUsername() + " has added " + profile2.getUsername() + " as a friend");
+                            } else if (!profile1.friendsList.isFriendsWith(profile2)
+                                    && !profile1.friendsList.hasIncomingFriendRequest(profile2)) {
+                                profile1.friendsList.incomingFriendRequests.add(profile2);
+                                profile2.friendsList.outgoingFriendRequests.add(profile1);
+                                System.out.println(profile1.getUsername() + " has received a friend request from " + profile2.getUsername());
                             }
-                            profile1.friendsList.incomingFriendRequests.add(profile2);
-                            profile2.friendsList.outgoingFriendRequests.add(profile1);
-                            System.out.println(profile1.getUsername() + " has received a friend request from " + profile2.getUsername());
                             serverObjectStorage.saveUsersToDatabase();
                         } catch (ClassNotFoundException e) {
                             e.printStackTrace();
@@ -195,6 +211,7 @@ public class ServerClientThread extends Thread {
                             e.printStackTrace();
                         }
                         break;
+                }
                 }
                 line = objectInputStream.readUTF();
             }

@@ -1,28 +1,26 @@
 package SocialMedia.GUIs;
 
+import SocialMedia.FriendsList;
 import SocialMedia.Profile;
 import SocialMedia.ServerAndClient.UserClient;
-import SocialMedia.UserInput;
 
 import javax.swing.*;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 
 /**
- * The users list GUI.
- * Displays when an users clicks 'Users' in Social Profile GUI, showing all users on site.
+ * People: everyone else on the server. Click someone to open their profile.
  *
  * @author Max Fuligni
- * @version 12/5/2020
+ * @version 12/5/2020, remastered 2026 (click a person, shows where you stand with each one)
  */
 public class UsersListGUI extends JFrame implements ActionListener {
 
@@ -30,115 +28,86 @@ public class UsersListGUI extends JFrame implements ActionListener {
 
     public static List<Profile> profilesList;
 
-
-    // Design layout
-    /**
-     * Users (size)
-     * 1. Username1
-     * 2. Username2
-     * ..
-     * ..
-     * [View User?] [Back Button]
-     * each one clickable which shows profile
-     */
-
-    /** Initalizes variables for users list gui**/
-    public static void createUsersListGUI(){
-        // set the profiles list to all the lists
-        List<Profile> allProfiles = UserClient.profilesList;
+    public static void createUsersListGUI() {
+        // everyone except the user who's looking
         List<Profile> profilesToShow = new ArrayList<>();
-        // getting rid of the user viewing so they can't view themself
-        for (Profile p : allProfiles) {
-            if (!p.getUsername().equalsIgnoreCase(UserClient.profile.getUsername())){
+        for (Profile p : UserClient.profilesList) {
+            if (!p.getUsername().equalsIgnoreCase(UserClient.profile.getUsername())) {
                 profilesToShow.add(p);
             }
         }
-
-
+        profilesToShow.sort(Comparator.comparing(p -> p.getName() == null ? p.getUsername() : p.getName(),
+                String.CASE_INSENSITIVE_ORDER));
         profilesList = profilesToShow;
-        Font font = new Font("Cambria", Font.BOLD, 15);
-        JFrame usersListFrame = new JFrame();
-        JPanel usersListPanel = new JPanel();
-        JPanel optionsSouthPanel = new JPanel();
-        optionsSouthPanel.setLayout(new FlowLayout());
 
-        //sets the layout for the social profile GUI
-        usersListPanel.setLayout(new BorderLayout());
+        JPanel body = Ui.stack(16);
+        JPanel head = Ui.stack(4);
+        titleLabel = Ui.heading("People");
+        head.add(titleLabel);
+        head.add(Ui.muted(profilesList.size() == 1 ? "1 other person is on the server."
+                : profilesList.size() + " other people are on the server."));
+        body.add(head);
 
-        //NORTH section of profileGUIPanel
-        titleLabel = new JLabel("                                                   " +
-                "                                                     Users (" + profilesList.size() + ")");
-        titleLabel.setFont(font);
-
-        usersListPanel.add(titleLabel, BorderLayout.NORTH);
-        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT
-        );
-
-        int counter = 0;
-
-
-        JList<String> list;
-        String[] usernames = new String[profilesList.size()];
-        for (Profile profile : profilesList) {
-//            JLabel profileLink = new JLabel(counter + ". " + profile.getUsername());
-//            profileLink.addMouseListener(new MouseAdapter() {
-//
-//                @Override
-//                public void mouseClicked(MouseEvent e) {
-//                    // the user clicks on the label
-//                    // open user's profile
-//                    usersListFrame.setVisible(false);
-//                    SocialProfileGUI.createProfileGUIFor(profile.getUsername());
-//                }
-//
-//            });
-
-
-            usernames[counter] = profile.getUsername();
-            counter++;
-
+        JPanel card = Ui.card(new BorderLayout());
+        card.setBorder(new EmptyBorder(8, 8, 8, 8));
+        JPanel rows = Ui.stack(0);
+        if (profilesList.isEmpty()) {
+            JLabel empty = Ui.muted("No one else has joined yet. Create a second account to try it out.");
+            empty.setBorder(new EmptyBorder(16, 14, 16, 14));
+            rows.add(empty);
         }
+        FriendsList mine = UserClient.profile.getFriendsList();
+        for (Profile p : profilesList) {
+            rows.add(personRow(p, mine));
+        }
+        card.add(rows, BorderLayout.NORTH);
+        body.add(card);
 
-        list = new JList<>(usernames);
-        list.setSelectedIndex(0);
-
-        JButton confirmView = new JButton("View " + usernames[0] + "?");
-        list.addListSelectionListener((ListSelectionEvent event) -> {
-            if (!event.getValueIsAdjusting()) {
-                confirmView.setText("View " + list.getSelectedValue() + "?");
-            }
-        });
-
-        confirmView.addActionListener((ActionEvent event) -> {
-            String username = confirmView.getText().split(" ")[1].substring(0, confirmView.getText().split(" ")[1].length() - 1);
-            usersListFrame.setVisible(false);
-            SocialProfileGUI.createProfileGUIFor(username);
-        });
-
-        // Back button
-        JButton backButton = new JButton("Back");
-        backButton.addActionListener((ActionEvent event) -> {
-            usersListFrame.setVisible(false);
-            SocialProfileGUI.createProfileGUI();
-        });
-
-        optionsSouthPanel.add(confirmView);
-        optionsSouthPanel.add(backButton);
-        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        list.setLayoutOrientation(JList.VERTICAL);
-        list.setVisibleRowCount(-1);
-
-        usersListPanel.add(list, BorderLayout.WEST);
-        usersListPanel.add(optionsSouthPanel, BorderLayout.SOUTH);
-        usersListPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-
-        usersListFrame.getContentPane().add(usersListPanel);
-
-        usersListFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        usersListFrame.setSize(1000,1000);
-        usersListFrame.setVisible(true);
-
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(body, BorderLayout.NORTH);
+        Ui.show("People", Ui.screen("people", top));
     }
+
+    private static JComponent personRow(Profile p, FriendsList mine) {
+        String interests = p.getInterests() == null ? "" : String.join(", ", p.getInterests());
+        JPanel row = new JPanel(new BorderLayout(12, 0)) {
+            boolean hover;
+            {
+                addMouseListener(new MouseAdapter() {
+                    @Override public void mouseEntered(MouseEvent e) { hover = true; repaint(); }
+                    @Override public void mouseExited(MouseEvent e) { hover = false; repaint(); }
+                    @Override public void mouseClicked(MouseEvent e) { SocialProfileGUI.createProfileGUIFor(p.getUsername()); }
+                });
+            }
+            @Override protected void paintComponent(Graphics g) {
+                if (hover) {
+                    Graphics2D g2 = Ui.smooth(g);
+                    g2.setColor(Ui.SURFACE_2);
+                    g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
+                    g2.dispose();
+                }
+            }
+        };
+        row.setOpaque(false);
+        row.setBorder(new EmptyBorder(10, 12, 10, 14));
+        row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        row.add(Ui.personRow(p, interests), BorderLayout.CENTER);
+
+        JLabel badge = null;
+        if (mine.isFriendsWith(p)) badge = Ui.badge("Friend", Ui.SUCCESS);
+        else if (mine.hasIncomingFriendRequest(p)) badge = Ui.badge("Wants to be friends", Ui.ACCENT);
+        else if (mine.hasOutgoingFriendRequest(p)) badge = Ui.badge("Request sent", Ui.MUTED);
+        if (badge != null) {
+            JPanel holder = new JPanel(new GridBagLayout());
+            holder.setOpaque(false);
+            holder.add(badge);
+            row.add(holder, BorderLayout.EAST);
+        }
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+        return row;
+    }
+
     @Override
     public void actionPerformed(ActionEvent e) {
 

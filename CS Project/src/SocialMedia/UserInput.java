@@ -1,24 +1,25 @@
 package SocialMedia;
 
 import SocialMedia.GUIs.SocialProfileGUI;
+import SocialMedia.GUIs.Ui;
+import SocialMedia.ServerAndClient.SettingsAndConstants;
 import SocialMedia.ServerAndClient.UserClient;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.stream.Collectors;
 
 /**
- * The login screen for the Social Profile App.
- * NOTE: username.txt files created as the result of creating an account
- * will not show in the side bar until the program has stopped running
- * so you need to remember your login credentials.
+ * The client's entry point: the sign-in and create-account screens.
  *
  * @author Paul Gherghetta
- * @version 12/6/2020
+ * @version 12/6/2020, remastered 2026 (one window, inline errors, no files written by the client)
  */
 
 public class UserInput extends JFrame implements ActionListener {
@@ -44,494 +45,250 @@ public class UserInput extends JFrame implements ActionListener {
     public static String[] usernameAndPassword;
     //Components
     public JButton signInButton;
+    private static JLabel loginStatus;
+    private static JLabel createStatus;
 
     public static void main(String[] args) {
-        //File that only has the names of people
-        //File userNames.txt
-        //List of usernames
-        //Loop through
-        //Create a file that only has the usernames of people in it
+        Ui.install();
         userClient = new UserClient();
+        if (!userClient.isConnected()) {
+            JOptionPane.showMessageDialog(null,
+                    "Can't reach The Wall's server at " + SettingsAndConstants.SERVER_HOST + ":"
+                            + SettingsAndConstants.SERVER_PORT + ".\nStart it first: "
+                            + "java -cp build SocialMedia.ServerAndClient.CentralServer",
+                    "The Wall", JOptionPane.ERROR_MESSAGE);
+            System.exit(1);
+        }
         try {
             userClient.refreshPageNoLogin();
         } catch (IOException e) {
             e.printStackTrace();
         }
-        File file = new File("ListOfUsernames.txt");
-        File directory = new File("UsernameFiles");
-        String[] UsernameFiles = directory.list();
-        for (int i = 0; i < UsernameFiles.length; i++) {
-            String[] fileUsername = UsernameFiles[i].split("\\.");
-            listOfUsernames.add(fileUsername[0]);
-        }
-        //Now we can write the elements of listOfUsernames to a file
-        UsernamesList = new File("ListOfUsernames.txt");
-        FileOutputStream fos = null;
-        try {
-            fos = new FileOutputStream(UsernamesList, false);
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
-        PrintWriter pw = new PrintWriter(fos);
-        for (int i = 0; i < listOfUsernames.size(); i++) {
-            pw.println(listOfUsernames.get(i));
-        }
-        pw.close();
-        SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                createWelcomeScreen();
-            }
-        });
+        SwingUtilities.invokeLater(UserInput::createWelcomeScreen);
     }
 
     public static void createWelcomeScreen() {
-        //Create the welcome frame
-        welcomeFrame = new JFrame("Social Profile App");
-        //add text fields and labels to welcome frame
-        //Create a panel to allow for this.
-        JPanel welcomePanel = new JPanel();
-        //Set up the BoxLayout
-        BoxLayout layout1 = new BoxLayout(welcomePanel, BoxLayout.Y_AXIS);
-        welcomePanel.setLayout(layout1);
+        welcomeFrame = Ui.window();
 
-        welcomePanel.add(Box.createRigidArea(new Dimension(0, 100)));
-        //Welcome/title message
-        JLabel welcome = new JLabel("Social Profile App");
-        //Changes the font
-        Font font = new Font("Times New Roman", Font.BOLD, 30);
-        welcome.setFont(font);
-        welcome.setAlignmentX(Component.CENTER_ALIGNMENT);
-        //I think this sets the vertical alignment within the CENTER_ALIGNMENT
-        welcome.setVerticalAlignment(JLabel.NORTH);
-        welcomePanel.add(welcome);
-        //Used for adding vertical blank space between components
-        welcomePanel.add(Box.createRigidArea(new Dimension(0, 150)));
+        JPanel card = Ui.card(new BorderLayout());
+        card.setBorder(new EmptyBorder(32, 32, 28, 32));
+        JPanel form = Ui.stack(14);
 
-        //Username label
-        JLabel user = new JLabel("Username");
-        user.setAlignmentX(Component.CENTER_ALIGNMENT);
-        welcomePanel.add(user);
+        JPanel brand = Ui.row(12);
+        brand.add(Ui.logo(40));
+        brand.add(Ui.label("The Wall", Font.BOLD, 26, Ui.TEXT));
+        form.add(brand);
+        form.add(Ui.muted("Sign in to see your profile and your friends."));
 
-        //Username text box
-        username = new JTextField(5);
-        //Set the maximum size the text box can be when the screen is resized
-        Dimension usernameTextBox = new Dimension(130, 30);
-        username.setMaximumSize(usernameTextBox);
-        username.setAlignmentX(Component.CENTER_ALIGNMENT);
-        welcome.setVerticalAlignment(JLabel.CENTER);
-        welcomePanel.add(username);
+        username = Ui.field(new JTextField(18));
+        password = Ui.field(new JPasswordField(18));
+        form.add(Ui.labeled("Username", username));
+        form.add(Ui.labeled("Password", password));
 
-        //Password label
-        JLabel pass = new JLabel("Password");
-        pass.setAlignmentX(Component.CENTER_ALIGNMENT);
-        welcomePanel.add(pass);
+        loginStatus = Ui.status();
+        form.add(loginStatus);
 
-        //Password text box
-        password = new JPasswordField(5);
-        //Set the maximum size the text box can be when the screen is resized
-        Dimension passwordTextBox = new Dimension(130, 30);
-        password.setMaximumSize(passwordTextBox);
-        password.setAlignmentX(Component.CENTER_ALIGNMENT);
-        welcomePanel.add(password);
-
-
-        //Sign In Button
-        JButton signInButton = new JButton("Sign In");
-        signInButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-        welcome.setVerticalAlignment(JLabel.CENTER);
-        signInButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                //The code below is what executes when the sign in button is clicked
-                try {
-                    validateLoginCredentials();
-                } catch (IOException ioException) {
-                    JOptionPane.showMessageDialog(null, "Error reading file!",
-                            "Social Profile App",
-                            JOptionPane.ERROR_MESSAGE);
-                }
+        JButton signInButton = Ui.button("Sign in", Ui.Kind.PRIMARY);
+        signInButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        signInButton.addActionListener(e -> {
+            try {
+                validateLoginCredentials();
+            } catch (IOException ioException) {
+                Ui.error(loginStatus, "Couldn't reach the server.");
             }
         });
-        welcomePanel.add(signInButton);
+        form.add(signInButton);
 
+        JPanel create = Ui.row(4);
+        create.add(Ui.muted("New here?"));
+        JButton createAccountButton = Ui.button("Create an account", Ui.Kind.GHOST);
+        createAccountButton.setForeground(Ui.ACCENT);
+        createAccountButton.addActionListener(e -> createAccount());
+        create.add(createAccountButton);
+        form.add(create);
 
-        //Create an account button
-        JButton createAccountButton = new JButton("Create Account");
-        createAccountButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-        createAccountButton.setVerticalAlignment(JLabel.CENTER);
-        createAccountButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                createAccount();
-            }
-        });
+        card.add(form);
+        card.setPreferredSize(new Dimension(400, card.getPreferredSize().height));
 
-        //Creates blank space between the buttons
-        welcomePanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        welcomePanel.add(createAccountButton);
-
-        //Adding to the welcome frame
-        welcomeFrame.getContentPane().add(welcomePanel);
-        welcomeFrame.setSize(1000, 1000);
-        welcomeFrame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        welcomeFrame.setVisible(true);
+        JPanel center = new JPanel(new GridBagLayout());
+        center.setBackground(Ui.BG);
+        center.add(card);
+        Ui.show("Sign in", center);
+        welcomeFrame.getRootPane().setDefaultButton(signInButton);
+        username.requestFocusInWindow();
     }
 
     //A method to check if the username and password are valid
-    //Invoked when sign in button is clicked
+    //Invoked when the sign in button is clicked
     public static void validateLoginCredentials() throws IOException {
-        //The username will be the name of the file so I will check if a file
-        //exists with the username as the word before the .txt (in the
-        //UsernameFiles folder!).
-        System.out.println("test login");
-        System.out.println("test login pass");
-        try {
-            System.out.println("Username: " + username.getText() + " Password: " + String.valueOf(password.getPassword()));
-            Boolean loginSuccessful = userClient.login(username.getText(), String.valueOf(password.getPassword()));
-            System.out.println("test login success " + loginSuccessful);
-            if (!loginSuccessful) {
-                JOptionPane.showMessageDialog(null, "Password or Username is invalid",
-                        "Social Profile App", JOptionPane.ERROR_MESSAGE);
-            } else if (loginSuccessful) {
-                //Program should only reach this point if the login was valid
-                JOptionPane.showMessageDialog(null, "Success! Logging in...",
-                        "Social Profile App", JOptionPane.INFORMATION_MESSAGE);
-
-                //I'm instantiating an array here that will contain the entered login and password
-                usernameAndPassword = new String[2];
-                usernameAndPassword[0] = username.getText();
-                usernameAndPassword[1] = String.valueOf(password.getPassword());
-                //Create a profile object for the user that logs in.
-                if(userClient.isAlive()){
-                    userClient.interrupt();
-                    userClient = new UserClient();
-                }
-                userClient.start();
-
-                //Now we can get rid of the old screen and call the next screen
-                welcomeFrame.setVisible(false);
-                SocialProfileGUI.createProfileGUI();
-            }
-
-
-        } catch (IOException exception) {
-            exception.printStackTrace();
+        String user = username.getText().trim();
+        String pass = String.valueOf(password.getPassword());
+        if (user.isEmpty() || pass.isEmpty()) {
+            Ui.error(loginStatus, "Enter your username and password.");
+            return;
         }
-
+        if (userClient.isAlive()) {
+            userClient.interrupt();
+            userClient = new UserClient();
+        }
+        if (!userClient.login(user, pass)) {
+            Ui.error(loginStatus, "That username and password don't match an account.");
+            return;
+        }
+        usernameAndPassword = new String[] {user, pass};
+        currentUserProfile = UserClient.profile;
+        // Keeps the profile list fresh in the background while the user is signed in.
+        userClient.start();
+        SocialProfileGUI.createProfileGUI();
     }
 
-    // Method to create a new account when the user clicks the create account button
+    // Shows the create-account form when the user clicks "Create an account"
     public static void createAccount() {
-        createAccountFrame = new JFrame("Create Account");
-        //An array of the labels to be used
-        //Update: Friends label will not exist
-        String[] labels = {"Username", "Password", "Full Name", "Age", "Email", "Friends",
-                "Website", "Likes/Interests", "About Me"};
-        //Variables that will be used to size all the text fields
-        int textFieldWidth = 200;
-        int textFieldHeight = 30;
+        createAccountFrame = Ui.window();
+        usernameTextField = Ui.field(new JTextField());
+        passwordTextField = Ui.field(new JPasswordField());
+        confirmPasswordTextField = Ui.field(new JPasswordField());
+        nameTextField = Ui.field(new JTextField());
+        ageTextField = Ui.field(new JTextField());
+        emailTextField = Ui.field(new JTextField());
+        websiteTextField = Ui.field(new JTextField());
+        likesInterestsTextField = Ui.field(new JTextField());
+        aboutMeTextArea = Ui.textArea(new JTextArea(), 4);
 
-        //Create the JPanel and set the layout
-        JPanel createAccountPanel = new JPanel();
-        createAccountPanel.setLayout(new BoxLayout(createAccountPanel, BoxLayout.Y_AXIS));
+        JPanel body = Ui.stack(18);
+        JPanel head = Ui.stack(6);
+        JPanel brand = Ui.row(10);
+        brand.add(Ui.logo(28));
+        brand.add(Ui.label("The Wall", Font.BOLD, 16, Ui.TEXT));
+        head.add(brand);
+        head.add(Box.createVerticalStrut(8));
+        head.add(Ui.heading("Create an account"));
+        head.add(Ui.muted("Everyone on the server can see your profile, except your password."));
+        body.add(head);
 
-        //Username label
-        JLabel usernameLabel = new JLabel(labels[0], JLabel.LEFT);
-        usernameLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        usernameLabel.setVerticalAlignment(JLabel.NORTH);
-        createAccountPanel.add(usernameLabel);
+        JPanel card = Ui.card(new BorderLayout());
+        JPanel form = Ui.stack(14);
+        form.add(pair(Ui.labeled("Username", usernameTextField), Ui.labeled("Full name", nameTextField)));
+        form.add(pair(Ui.labeled("Password", passwordTextField), Ui.labeled("Confirm password", confirmPasswordTextField)));
+        form.add(pair(Ui.labeled("Email", emailTextField), Ui.labeled("Age", ageTextField)));
+        form.add(pair(Ui.labeled("Website", websiteTextField),
+                Ui.labeled("Interests (separated by commas)", likesInterestsTextField)));
+        form.add(Ui.labeled("About me", aboutMeTextArea));
+        createStatus = Ui.status();
+        form.add(createStatus);
 
-        //Username text box
-        usernameTextField = new JTextField(10);
-        Dimension usernameTextBox = new Dimension(textFieldWidth, textFieldHeight);
-        usernameTextField.setMaximumSize(usernameTextBox);
-        usernameTextField.setAlignmentX(Component.LEFT_ALIGNMENT);
-        createAccountPanel.add(usernameTextField);
-
-        //Password Label
-        JLabel passwordLabel = new JLabel(labels[1], JLabel.LEFT);
-        passwordLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        passwordLabel.setVerticalAlignment(JLabel.NORTH);
-        createAccountPanel.add(passwordLabel);
-
-        //Password text box
-        passwordTextField = new JPasswordField(10);
-        Dimension passwordTextBox = new Dimension(textFieldWidth, textFieldHeight);
-        passwordTextField.setMaximumSize(usernameTextBox);
-        passwordTextField.setAlignmentX(Component.LEFT_ALIGNMENT);
-        createAccountPanel.add(passwordTextField);
-
-        //Confirm Password label
-        //Password Label
-        JLabel confirmPasswordLabel = new JLabel("Confirm Password", JLabel.LEFT);
-        confirmPasswordLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        confirmPasswordLabel.setVerticalAlignment(JLabel.NORTH);
-        createAccountPanel.add(confirmPasswordLabel);
-
-        //Confirm Password text box
-        confirmPasswordTextField = new JPasswordField(10);
-        Dimension confirmPasswordTextBox = new Dimension(textFieldWidth, textFieldHeight);
-        confirmPasswordTextField.setMaximumSize(confirmPasswordTextBox);
-        confirmPasswordTextField.setAlignmentX(Component.LEFT_ALIGNMENT);
-        createAccountPanel.add(confirmPasswordTextField);
-
-        //Name label
-        JLabel nameLabel = new JLabel(labels[2], JLabel.LEFT);
-        nameLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        nameLabel.setVerticalAlignment(JLabel.NORTH);
-        createAccountPanel.add(nameLabel);
-
-        //Name text box
-        nameTextField = new JTextField(10);
-        Dimension nameTextBox = new Dimension(textFieldWidth, textFieldHeight);
-        nameTextField.setMaximumSize(usernameTextBox);
-        nameTextField.setAlignmentX(Component.LEFT_ALIGNMENT);
-        createAccountPanel.add(nameTextField);
-
-        //Age label
-        JLabel ageLabel = new JLabel(labels[3], JLabel.LEFT);
-        ageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        ageLabel.setVerticalAlignment(JLabel.NORTH);
-        createAccountPanel.add(ageLabel);
-
-        //Age text box
-        ageTextField = new JTextField(10);
-        Dimension ageTextBox = new Dimension(textFieldWidth, textFieldHeight);
-        ageTextField.setMaximumSize(ageTextBox);
-        ageTextField.setAlignmentX(Component.LEFT_ALIGNMENT);
-        createAccountPanel.add(ageTextField);
-
-        //Email label
-        JLabel emailLabel = new JLabel(labels[4], JLabel.LEFT);
-        emailLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        emailLabel.setVerticalAlignment(JLabel.NORTH);
-        createAccountPanel.add(emailLabel);
-
-        //Email text box
-        emailTextField = new JTextField(10);
-        Dimension emailTextBox = new Dimension(textFieldWidth, textFieldHeight);
-        emailTextField.setMaximumSize(emailTextBox);
-        emailTextField.setAlignmentX(Component.LEFT_ALIGNMENT);
-        createAccountPanel.add(emailTextField);
-
-        //Website label
-        JLabel websiteLabel = new JLabel(labels[6], JLabel.LEFT);
-        websiteLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        websiteLabel.setVerticalAlignment(JLabel.NORTH);
-        createAccountPanel.add(websiteLabel);
-
-        //Website text box
-        websiteTextField = new JTextField(10);
-        Dimension websiteTextBox = new Dimension(textFieldWidth, textFieldHeight);
-        websiteTextField.setMaximumSize(websiteTextBox);
-        websiteTextField.setAlignmentX(Component.LEFT_ALIGNMENT);
-        createAccountPanel.add(websiteTextField);
-
-        //Likes/Interests label
-        JLabel likesInterestsLabel = new JLabel(labels[7], JLabel.LEFT);
-        likesInterestsLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        likesInterestsLabel.setVerticalAlignment(JLabel.NORTH);
-        createAccountPanel.add(likesInterestsLabel);
-
-        //Likes/Interests text box
-        likesInterestsTextField = new JTextField(10);
-        Dimension likesInterestsTextBox = new Dimension(textFieldWidth, textFieldHeight);
-        likesInterestsTextField.setMaximumSize(likesInterestsTextBox);
-        likesInterestsTextField.setAlignmentX(Component.LEFT_ALIGNMENT);
-        createAccountPanel.add(likesInterestsTextField);
-
-        //About Me label
-        JLabel aboutMeLabel = new JLabel(labels[8], JLabel.LEFT);
-        aboutMeLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        aboutMeLabel.setVerticalAlignment(JLabel.NORTH);
-        createAccountPanel.add(aboutMeLabel);
-
-        //About Me text area
-        aboutMeTextArea = new JTextArea();
-        aboutMeTextArea.setLineWrap(true);
-        aboutMeTextArea.setWrapStyleWord(true);
-        Dimension aboutMeTextBox = new Dimension(500, 200);
-        aboutMeTextArea.setMaximumSize(aboutMeTextBox);
-        aboutMeTextArea.setAlignmentX(Component.LEFT_ALIGNMENT);
-        createAccountPanel.add(aboutMeTextArea);
-
-        //A button that will confirm the creation of a new account
-        JButton confirmButton = new JButton("Create Account");
-        confirmButton.setAlignmentX(Component.LEFT_ALIGNMENT);
-        confirmButton.setVerticalAlignment(JLabel.NORTH);
-        //Set the text fields to "". This will be useful when error checking.
-        //i.e. checking if the field was left blank
-        usernameTextField.setText("");
-        passwordTextField.setText("");
-        confirmPasswordTextField.setText("");
-        nameTextField.setText("");
-        ageTextField.setText("");
-        emailTextField.setText("");
-        websiteTextField.setText("");
-        likesInterestsTextField.setText("");
-        aboutMeTextArea.setText("");
-        confirmButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                //performCreateAccountConfirmButtonAction() is already called
-                //in the switch statement so there's no need to call it by itself.
-                switch (performCreateAccountConfirmButtonAction()) {
-                    case 1:
-                        JOptionPane.showMessageDialog(null,
-                                "You left one or more fields blank! Please fill all text boxes!",
-                                "Social Profile App", JOptionPane.ERROR_MESSAGE);
-                        break;
-                    case 2:
-                        JOptionPane.showMessageDialog(null, "Passwords " +
-                                        "did not match!",
-                                "Social Profile App", JOptionPane.ERROR_MESSAGE);
-                        break;
-                    case 3:
-                        JOptionPane.showMessageDialog(null, "Make sure that " +
-                                        "multiple likes/interests are separated by a comma and space!",
-                                "Social Profile App", JOptionPane.ERROR_MESSAGE);
-                        break;
-                    case 4:
-                        JOptionPane.showMessageDialog(null, "Email is " +
-                                        "invalid!",
-                                "Social Profile App", JOptionPane.ERROR_MESSAGE);
-                        break;
-                    case 5:
-                        JOptionPane.showMessageDialog(null, "Website is " +
-                                        "invalid!",
-                                "Social Profile App", JOptionPane.ERROR_MESSAGE);
-                        break;
-                    case 6:
-                        JOptionPane.showMessageDialog(null, "Username " +
-                                        "already exists! " +
-                                        "Please choose a different username.", "Social Profile App",
-                                JOptionPane.ERROR_MESSAGE);
-                        break;
-                    case 0:
-                        JOptionPane.showMessageDialog(null,
-                                "Account was successfully created.", "Social Profile App",
-                                JOptionPane.INFORMATION_MESSAGE);
-                }
+        JPanel actions = Ui.row(10);
+        JButton confirmButton = Ui.button("Create account", Ui.Kind.PRIMARY);
+        JButton back = Ui.button("Back to sign in", Ui.Kind.SECONDARY);
+        back.addActionListener(e -> createWelcomeScreen());
+        confirmButton.addActionListener(e -> {
+            switch (performCreateAccountConfirmButtonAction()) {
+                case 1:
+                    Ui.error(createStatus, "Fill in every field.");
+                    break;
+                case 2:
+                    Ui.error(createStatus, "The passwords don't match.");
+                    break;
+                case 4:
+                    Ui.error(createStatus, "That email doesn't look right.");
+                    break;
+                case 5:
+                    Ui.error(createStatus, "That website doesn't look right (e.g. yourname.com).");
+                    break;
+                case 6:
+                    Ui.error(createStatus, "That username is taken. Pick another one.");
+                    break;
+                case 7:
+                    Ui.error(createStatus, "Age has to be a whole number.");
+                    break;
+                case 0:
+                    String created = usernameTextField.getText().trim();
+                    createWelcomeScreen();
+                    username.setText(created);
+                    Ui.success(loginStatus, "Account created. Sign in with your new password.");
+                    password.requestFocusInWindow();
+                    break;
+                default:
+                    Ui.error(createStatus, "Couldn't create the account.");
             }
         });
-        createAccountPanel.add(confirmButton);
+        actions.add(confirmButton);
+        actions.add(back);
+        form.add(actions);
+        card.add(form);
+        body.add(card);
 
-        //Adds the create account panel to the create account frame and
-        //sets a few other things like size of the frame.
-        createAccountFrame.getContentPane().add(createAccountPanel);
-        createAccountFrame.setSize(1000, 1000);
-        createAccountFrame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        createAccountFrame.setVisible(true);
+        JPanel narrow = new JPanel(new BorderLayout());
+        narrow.setOpaque(false);
+        body.setMaximumSize(new Dimension(720, Integer.MAX_VALUE));
+        narrow.add(body, BorderLayout.NORTH);
+        Ui.show("Create an account", Ui.screen(null, narrow));
+        createAccountFrame.getRootPane().setDefaultButton(confirmButton);
+        usernameTextField.requestFocusInWindow();
     }
 
+    private static JPanel pair(JComponent a, JComponent b) {
+        JPanel p = new JPanel(new GridLayout(1, 2, 14, 0));
+        p.setOpaque(false);
+        p.add(a);
+        p.add(b);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, p.getPreferredSize().height));
+        return p;
+    }
+
+    /**
+     * Checks the create-account form and sends the new profile to the server.
+     * Returns 0 when the account was created, or the reason it wasn't:
+     * 1 a blank field, 2 passwords differ, 4 bad email, 5 bad website, 6 username taken, 7 age isn't a number.
+     */
     public static int performCreateAccountConfirmButtonAction() {
-        //Now that the user has confirmed the creation of their new account, there
-        //are a few things we'll check for first.
-        //First, did they leave any text field blank?
+        String user = usernameTextField.getText().trim();
         String password1 = String.valueOf(passwordTextField.getPassword());
         String password2 = String.valueOf(confirmPasswordTextField.getPassword());
-        /*
-        This is for testing purposes:
-        String a = usernameTextField.getText();
-        String b = nameTextField.getText();
-        String c = ageTextField.getText();
-        String d = emailTextField.getText();
-        String e = friendsTextField.getText();
-        String g = websiteTextField.getText();
-        String h = likesInterestsTextField.getText();
-        String i = aboutMeTextField.getText();
-         */
-        if (usernameTextField.getText().equals("") || password1.equals("") ||
-                password2.equals("") ||
-                nameTextField.getText().equals("") || ageTextField.getText().equals("") ||
-                emailTextField.getText().equals("") ||
-                websiteTextField.getText().equals("") ||
-                likesInterestsTextField.getText().equals("") ||
-                aboutMeTextArea.getText().equals("")) {
+        if (user.isEmpty() || password1.isEmpty() || password2.isEmpty()
+                || nameTextField.getText().isBlank() || ageTextField.getText().isBlank()
+                || emailTextField.getText().isBlank() || websiteTextField.getText().isBlank()
+                || likesInterestsTextField.getText().isBlank() || aboutMeTextArea.getText().isBlank()) {
             return 1;
         }
-        //Check if passwords matched
-        password1 = String.valueOf(passwordTextField.getPassword());
-        password2 = String.valueOf(confirmPasswordTextField.getPassword());
         if (!password1.equals(password2)) {
             return 2;
         }
-        if (!emailTextField.getText().contains("@")) {
+        if (!emailTextField.getText().trim().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
             return 4;
         }
         if (!websiteTextField.getText().contains(".")) {
             return 5;
         }
-        //Make sure the username does not already exist
-        File f = new File(usernameTextField.getText() + ".txt");
-        if (f.getAbsoluteFile().exists()) {
-            return 6;
+        int age;
+        try {
+            age = Integer.parseInt(ageTextField.getText().trim());
+        } catch (NumberFormatException e) {
+            return 7;
         }
-
         try {
             userClient.refreshPageNoLogin();
         } catch (IOException e) {
             e.printStackTrace();
         }
-
-
-        //Then, check that likes/interests is separated by ", ".
-        if (!likesInterestsTextField.getText().contains(", ")) {
-            //Check for the input of just one like/interest
-            int onlyOneLikeInterest = JOptionPane.showConfirmDialog(null, "Are " +
-                            "you only inputting one like/interest?", "Social Profile App",
-                    JOptionPane.YES_NO_OPTION);
-            if (onlyOneLikeInterest == JOptionPane.NO_OPTION) {
-                return 3;
-            }
-        }
-        //We can very likely assume now that all text fields have the correct format.
-        //Now we'll create a file and write the new account information to it.
-        //We'll make sure to put the new file in the UsernameFiles directory first.
-        File file = new File("UsernameClientsideStorage/" + usernameTextField.getText() + ".txt");
-        FileOutputStream fOS = null;
-        try {
-            fOS = new FileOutputStream(file, false);
-        } catch (FileNotFoundException fileNotFoundException) {
-            JOptionPane.showMessageDialog(null,
-                    "File Not Found Exception thrown!", "Social Profile App",
-                    JOptionPane.ERROR_MESSAGE);
-        }
-        PrintWriter pw = new PrintWriter(fOS);
-
-        for(Profile p : UserClient.profilesList){
-            System.out.println(p.getUsername());
-            if(p.getUsername().equals(usernameTextField.getText())){
+        for (Profile p : UserClient.profilesList) {
+            if (p.getUsername().equalsIgnoreCase(user)) {
                 return 6;
             }
         }
-
+        ArrayList<String> interests = Arrays.stream(likesInterestsTextField.getText().split(","))
+                .map(String::trim).filter(s -> !s.isEmpty())
+                .collect(Collectors.toCollection(ArrayList::new));
         try {
-            userClient.createAccount(nameTextField.getText(),
-                    Integer.parseInt(ageTextField.getText()),
-                    emailTextField.getText(),
-                    websiteTextField.getText(),
-                    new ArrayList<>(Arrays.asList(likesInterestsTextField.getText().split(", "))),
-                    new FriendsList(),
-                    aboutMeTextArea.getText(),
-                    usernameTextField.getText(),
-                    password2);
+            userClient.createAccount(nameTextField.getText().trim(), age, emailTextField.getText().trim(),
+                    websiteTextField.getText().trim(), interests, new FriendsList(),
+                    aboutMeTextArea.getText().trim(), user, password2);
+            userClient.refreshPageNoLogin();
         } catch (IOException e) {
             e.printStackTrace();
+            return -1;
         }
-        try {
-            fOS = new FileOutputStream(UsernamesList, false);
-            pw = new PrintWriter(fOS);
-            listOfUsernames.add(usernameTextField.getText());
-            for (int i = 0; i < listOfUsernames.size(); i++) {
-                pw.println(listOfUsernames.get(i));
-            }
-            pw.close();
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
-        //At this point, a new username.txt file was created.
-        //Furthermore, the new username was added
-        //We can now get rid of the create account frame.
-        createAccountFrame.setVisible(false);
+        listOfUsernames.add(user);
         return 0;
     }
 
@@ -541,13 +298,17 @@ public class UserInput extends JFrame implements ActionListener {
         return usernameAndPassword;
     }
 
-    //A method to make the login screen visible.
-    //It will only be called when the user logs out from SocialProfileGUI.java.
+    /** Signs out: stops the background refresh, opens a fresh connection and shows the sign-in screen. */
     public static void makeLoginScreenVisible() {
-        welcomeFrame.setVisible(true);
+        if (userClient != null && userClient.isAlive()) {
+            userClient.interrupt();
+            userClient = new UserClient();
+        }
+        UserClient.profile = null;
+        currentUserProfile = null;
+        usernameAndPassword = null;
+        createWelcomeScreen();
     }
-
-
 
     public static Profile getUserProfile() {
         return currentUserProfile;
@@ -559,10 +320,7 @@ public class UserInput extends JFrame implements ActionListener {
             try {
                 validateLoginCredentials();
             } catch (IOException ioe) {
-                System.out.println("test login 2");
-                JOptionPane.showMessageDialog(null, "Error reading file!",
-                        "Social Profile App",
-                        JOptionPane.ERROR_MESSAGE);
+                Ui.error(loginStatus, "Couldn't reach the server.");
             }
         }
     }

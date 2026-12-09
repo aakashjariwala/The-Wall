@@ -1,5 +1,6 @@
 package SocialMedia.GUIs;
 
+import SocialMedia.FriendsList;
 import SocialMedia.Profile;
 import SocialMedia.ServerAndClient.UserClient;
 import SocialMedia.UserInput;
@@ -7,16 +8,13 @@ import SocialMedia.UserInput;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.util.*;
 import java.io.*;
-import java.util.List;
 
 /**
- * The Social SocialMedia.Profile GUI.
- * It displays after the user logs in.
- * This class can only be run from UserInput.java!
+ * A profile: your own (after you sign in) or someone else's (from People or Friends).
+ *
  * @author Paul Gherghetta
- * @version 12/6/2020
+ * @version 12/6/2020, remastered 2026 (one layout for both, a friend button that knows where you stand)
  */
 
 public class SocialProfileGUI extends JFrame implements ActionListener {
@@ -40,317 +38,180 @@ public class SocialProfileGUI extends JFrame implements ActionListener {
     public static JLabel aboutMeLabel;
     public static JLabel aboutMeText;
 
+    /** Your own profile. */
     public static void createProfileGUI() {
-        JFrame profileGUIFrame = new JFrame();
-        JPanel profileGUIPanel = new JPanel();
-        //sets the layout for the social profile GUI
-        profileGUIPanel.setLayout(new BorderLayout());
-
-    //NORTH section of profileGUIPanel
-        titleLabel = new JLabel("                                                   " +
-                "                                                     My Profile");
-        profileGUIPanel.add(titleLabel, BorderLayout.NORTH);
-        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-    //SOUTH SECTION of profileGUIPanel
-        //Makes a component panel for the south section
-        JPanel profileGUISouthComponentPanel = new JPanel();
-        profileGUISouthComponentPanel.setLayout(new FlowLayout());
-
-        //Users button
-        usersButton = new JButton("Users");
-        listOfUsersFrame = new JFrame("Social Profile App");
-        JPanel usersPanel = new JPanel();
-        usersPanel.setLayout(new BoxLayout(usersPanel, BoxLayout.PAGE_AXIS));
-        usersButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                profileGUIFrame.setVisible(false);
-                UsersListGUI.createUsersListGUI();
-            }
-        });
-
-        editProfileButton = new JButton("Edit Profile");
-        editProfileButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                profileGUIFrame.setVisible(false);
-                EditProfileGUI.createEditProfileGUI();
-            }
-        });
-
-        friendsListButton = new JButton("Friends List");
-        friendsListButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                profileGUIFrame.setVisible(false);
-                FriendsGUI.createFriendsGUI();
-            }
-        });
-
-
-
-        //Logout button
-        logoutButton = new JButton("Log Out");
-        logoutButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                //If logoutButton is clicked get rid of the profileGUIFrame and
-                //return to the login screen.
-                profileGUIFrame.setVisible(false);
-                UserInput.makeLoginScreenVisible();
-            }
-        });
-
-        profileGUISouthComponentPanel.add(usersButton);
-
-        profileGUISouthComponentPanel.add(editProfileButton);
-        profileGUISouthComponentPanel.add(friendsListButton);
-        profileGUISouthComponentPanel.add(logoutButton);
-        //Puts the south component panel into the south section of the
-        //profileGUIPanel
-        profileGUIPanel.add(profileGUISouthComponentPanel, BorderLayout.SOUTH);
-
-    //EAST SECTION of profileGUIPanel
-        //profileGUIPanel.add(new JButton("Layout"), BorderLayout.EAST);
-
-    //WEST SECTION of profileGUIPanel
-        JPanel profileGUIWestComponentPanel = new JPanel();
-        profileGUIWestComponentPanel.setLayout(new BoxLayout(profileGUIWestComponentPanel,
-                BoxLayout.PAGE_AXIS));
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        //We need to get the profile created in UserInput here
-
         GUIProfile = UserClient.profile;
-        
-
-
-
-        //Add 10 spaces before labels
-        nameLabel = new JLabel("          Name: " + GUIProfile.getName());
-        //Print the username label with the username entered from logging in
-        usernameLabel = new JLabel("          Username: " + UserInput.getUsernameAndPassword()[0]);
-        //Age label
-        ageLabel = new JLabel("          Age: " + GUIProfile.getAge());
-        //Email label
-        emailLabel = new JLabel("          Email: " + GUIProfile.getEmail());
-        //Website label
-        websiteLabel = new JLabel("          Website: " + GUIProfile.getWebsite());
-        //Likes/Interests label
-        likesInterestsLabel = new JLabel("          Likes/Interests: " + GUIProfile.getInterests());
-        //Friends label
-        friendsLabel = new JLabel("          Friends: " +  GUIProfile.friendsList.toString());
-        //About Me label
-        aboutMeLabel = new JLabel("          About Me:");
-        aboutMeText = new JLabel("          " + GUIProfile.getAboutMe());
-
-        //Change fonts
-        Font font = new Font("Cambria", Font.BOLD, 15);
-        nameLabel.setFont(font);
-        usernameLabel.setFont(font);
-        ageLabel.setFont(font);
-        emailLabel.setFont(font);
-        websiteLabel.setFont(font);
-        likesInterestsLabel.setFont(font);
-        friendsLabel.setFont(font);
-        aboutMeLabel.setFont(font);
-
-        //Adds the components to the West panel and creates blank spaces
-        //as appropriate.
-        profileGUIWestComponentPanel.add(nameLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(usernameLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(ageLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(emailLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(websiteLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(likesInterestsLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(friendsLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(aboutMeLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(aboutMeText, BorderLayout.WEST);
-        //Puts the west component panel into the west section of the
-        //profileGUIPanel
-        profileGUIPanel.add(profileGUIWestComponentPanel);
-
-    //CENTER section of panel
-
-
-
-        //Add profileGUIPanel to the JFrame profileGUIFrame, set screen size,
-        //setDefaultCloseOperation and make the frame visible.
-        profileGUIFrame.getContentPane().add(profileGUIPanel);
-        profileGUIFrame.setSize(1000, 1000);
-        profileGUIFrame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        profileGUIFrame.setVisible(true);
+        editProfileButton = Ui.button("Edit profile", Ui.Kind.SECONDARY);
+        editProfileButton.addActionListener(e -> EditProfileGUI.createEditProfileGUI());
+        Ui.show("My profile", Ui.screen("profile", profileView(GUIProfile, editProfileButton, null)));
     }
 
-
     /**
-     * Creates a window for a profile based on username
-     * Used for when viewing another user's profile besides their own.
-     * TODO
-     * - Need to fix profiles list so it isn't pulling from a null list
-     * @param username
+     * Someone else's profile, with a button to add them or accept their request,
+     * or a note that you're already friends or already asked.
      */
     public static void createProfileGUIFor(String username) {
-        JFrame profileGUIFrame = new JFrame();
-        JPanel profileGUIPanel = new JPanel();
-        //sets the layout for the social profile GUI
-        profileGUIPanel.setLayout(new BorderLayout());
-
-        // changing Profile obj to that of username
-        // should never be null
-        // TODO revert back to getProfile method
         Profile profile = UserClient.getProfileWith(username);
-      GUIProfile = profile;
-
-        //NORTH section of profileGUIPanel
-        titleLabel = new JLabel("                                                   " +
-                "                                                     " + username +"'s Profile" );
-        profileGUIPanel.add(titleLabel, BorderLayout.NORTH);
-        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        //SOUTH SECTION of profileGUIPanel
-        //Makes a component panel for the south section
-        JPanel profileGUISouthComponentPanel = new JPanel();
-        profileGUISouthComponentPanel.setLayout(new FlowLayout());
-
-
-        Profile currentUser = UserClient.profile;
-
-        // Back button
-        JButton backButton = new JButton("Back");
-        backButton.addActionListener((ActionEvent event) -> {
-            profileGUIFrame.setVisible(false);
+        if (profile == null) {
             UsersListGUI.createUsersListGUI();
-        });
+            return;
+        }
+        GUIProfile = profile;
+        FriendsList mine = UserClient.profile.getFriendsList();
 
+        JPanel actions = Ui.row(8);
+        if (mine.isFriendsWith(profile)) {
+            actions.add(Ui.badge("Friends", Ui.SUCCESS));
+        } else if (mine.hasIncomingFriendRequest(profile)) {
+            JButton accept = Ui.button("Accept friend request", Ui.Kind.PRIMARY);
+            accept.addActionListener(e -> act(username, () -> UserInput.userClient.acceptFriend(profile)));
+            actions.add(accept);
+        } else if (mine.hasOutgoingFriendRequest(profile)) {
+            JButton sent = Ui.button("Request sent", Ui.Kind.SECONDARY);
+            sent.setEnabled(false);
+            actions.add(sent);
+        } else {
+            JButton add = Ui.button("Add friend", Ui.Kind.PRIMARY);
+            add.addActionListener(e -> act(username, () -> UserInput.userClient.addFriend(profile)));
+            actions.add(add);
+        }
 
-        /** Need to check if currentUser is already friends with, or has an outgoing friend request already to desired user **/
+        JButton back = Ui.button("← All people", Ui.Kind.GHOST);
+        back.addActionListener(e -> UsersListGUI.createUsersListGUI());
+        String name = profile.getName() == null ? username : profile.getName();
+        Ui.show(name, Ui.screen("people", profileView(profile, actions, back)));
+    }
 
-        JButton sendFriendRequest = new JButton("Send Friend request");
-        sendFriendRequest.addActionListener((ActionEvent event) -> {
-            if (currentUser.getFriendsList().isFriendsWith(profile)) {
+    private interface Request {
+        void send() throws IOException;
+    }
 
-                System.out.println(currentUser.getUsername() + " already friends w/ profile");
-                JOptionPane.showMessageDialog(null, "You're already friends with " + profile.getUsername()+"!", "Social Media Profile App", JOptionPane.INFORMATION_MESSAGE);
-            } else if (currentUser.getFriendsList().hasIncomingFriendRequest(profile)) {
-                // accept the request
-                JOptionPane.showMessageDialog(null, "You're now friends with " + profile.getUsername()+"!", "Social Media Profile App", JOptionPane.INFORMATION_MESSAGE);
-                currentUser.getFriendsList().addFriend(profile);
-                profile.getFriendsList().addFriend(currentUser);
+    /** Sends a friend request or accept, then redraws the profile from the server's answer. */
+    private static void act(String username, Request request) {
+        try {
+            request.send();
+            UserInput.userClient.refreshPage();
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(Ui.window(), "Couldn't reach the server.", "The Wall", JOptionPane.ERROR_MESSAGE);
+        }
+        createProfileGUIFor(username);
+    }
 
-                try {
-                    UserInput.userClient.acceptFriend(profile);
-                } catch (IOException ex) {
-                    ex.printStackTrace();
-                }
-                System.out.println("current user now friends with profile");
-            } else if (currentUser.getFriendsList().hasOutgoingFriendRequest(profile)) {
-                JOptionPane.showMessageDialog(null, "You've already sent a friend request to " + profile.getUsername()+"!", "Social Media Profile App", JOptionPane.INFORMATION_MESSAGE);
-                System.out.println(currentUser.getUsername() + " already sent friend req to profile");
-                System.out.println(currentUser.getFriendsList().incomingFriendRequests.size() + " incoming size");
+    private static JComponent profileView(Profile p, JComponent actions, JComponent back) {
+        JPanel body = Ui.stack(16);
+        if (back != null) {
+            JPanel backRow = Ui.row(0);
+            backRow.add(back);
+            body.add(backRow);
+        }
 
+        // header card: avatar, name, @username and age, with the actions on the right
+        JPanel header = Ui.card(new BorderLayout(18, 0));
+        header.add(Ui.avatar(p, 76), BorderLayout.WEST);
+        JPanel who = Ui.stack(4);
+        nameLabel = Ui.label(p.getName(), Font.BOLD, 24, Ui.TEXT);
+        usernameLabel = Ui.muted("@" + p.getUsername());
+        ageLabel = Ui.muted(p.getAge() + " years old");
+        titleLabel = nameLabel;
+        who.add(nameLabel);
+        who.add(usernameLabel);
+        who.add(ageLabel);
+        header.add(centeredLeft(who), BorderLayout.CENTER);
+        JPanel actionsHolder = new JPanel(new GridBagLayout());
+        actionsHolder.setOpaque(false);
+        actionsHolder.add(actions);
+        header.add(actionsHolder, BorderLayout.EAST);
+        body.add(header);
 
-            }  else {
-                // no connection to either
-                JOptionPane.showMessageDialog(null, "Friend request sent to " + profile.getUsername()+"!", "Social Media Profile App", JOptionPane.INFORMATION_MESSAGE);
-                currentUser.getFriendsList().getOutgoingFriendRequests().add(profile);
-                profile.getFriendsList().getIncomingFriendRequests().add(profile);
-                System.out.println("current user now sent friend req to profile");
-                try {
-                    UserInput.userClient.addFriend(profile);
-                } catch (IOException ex) {
-                    ex.printStackTrace();
+        JPanel columns = new JPanel(new GridLayout(1, 2, 16, 0));
+        columns.setOpaque(false);
+
+        // left: about and interests
+        JPanel about = Ui.card(new BorderLayout());
+        JPanel aboutStack = Ui.stack(10);
+        aboutMeLabel = Ui.section("About");
+        aboutStack.add(aboutMeLabel);
+        aboutStack.add(Ui.paragraph(p.getAboutMe()));
+        aboutStack.add(Box.createVerticalStrut(6));
+        likesInterestsLabel = Ui.section("Interests");
+        aboutStack.add(likesInterestsLabel);
+        JPanel chips = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 6));
+        chips.setOpaque(false);
+        if (p.getInterests() == null || p.getInterests().isEmpty()) {
+            chips.add(Ui.muted("None listed"));
+        } else {
+            for (String interest : p.getInterests()) {
+                if (!interest.isBlank()) chips.add(Ui.chip(interest.trim()));
+            }
+        }
+        aboutStack.add(chips);
+        about.add(aboutStack, BorderLayout.NORTH);
+        columns.add(about);
+
+        // right: contact and friends
+        JPanel details = Ui.card(new BorderLayout());
+        JPanel detailStack = Ui.stack(10);
+        detailStack.add(Ui.section("Contact"));
+        emailLabel = Ui.label(p.getEmail(), Font.PLAIN, 14, Ui.TEXT);
+        websiteLabel = Ui.label(p.getWebsite(), Font.PLAIN, 14, Ui.ACCENT);
+        detailStack.add(detailRow("Email", emailLabel));
+        detailStack.add(detailRow("Website", websiteLabel));
+        detailStack.add(Box.createVerticalStrut(6));
+        int count = p.getFriendsList().getFriends().size();
+        friendsLabel = Ui.section("Friends · " + count);
+        detailStack.add(friendsLabel);
+        if (count == 0) {
+            detailStack.add(Ui.muted("No friends yet."));
+        } else {
+            for (Profile f : p.getFriendsList().getFriends()) {
+                detailStack.add(friendLink(f));
+            }
+        }
+        details.add(detailStack, BorderLayout.NORTH);
+        columns.add(details);
+
+        body.add(columns);
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(body, BorderLayout.NORTH);
+        return top;
+    }
+
+    /** Vertically centered, left-aligned. */
+    static JComponent centeredLeft(JComponent c) {
+        JPanel holder = new JPanel(new GridBagLayout());
+        holder.setOpaque(false);
+        holder.add(c);
+        JPanel wrap = new JPanel(new BorderLayout());
+        wrap.setOpaque(false);
+        wrap.add(holder, BorderLayout.WEST);
+        return wrap;
+    }
+
+    private static JComponent detailRow(String name, JLabel value) {
+        JPanel row = new JPanel(new BorderLayout(12, 0));
+        row.setOpaque(false);
+        JLabel n = Ui.muted(name);
+        n.setPreferredSize(new Dimension(64, n.getPreferredSize().height));
+        row.add(n, BorderLayout.WEST);
+        row.add(value, BorderLayout.CENTER);
+        return row;
+    }
+
+    /** A friend in the list; click to open their profile (or your own). */
+    private static JComponent friendLink(Profile f) {
+        JPanel row = Ui.personRow(f, null);
+        row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        row.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) {
+                if (UserClient.profile != null && f.getUsername().equals(UserClient.profile.getUsername())) {
+                    createProfileGUI();
+                } else {
+                    createProfileGUIFor(f.getUsername());
                 }
             }
         });
-
-        profileGUISouthComponentPanel.add(sendFriendRequest);
-        profileGUISouthComponentPanel.add(backButton);
-
-        //Puts the south component panel into the south section of the
-        //profileGUIPanel
-        profileGUIPanel.add(profileGUISouthComponentPanel, BorderLayout.SOUTH);
-
-        //EAST SECTION of profileGUIPanel
-        //profileGUIPanel.add(new JButton("Layout"), BorderLayout.EAST);
-
-        //WEST SECTION of profileGUIPanel
-        JPanel profileGUIWestComponentPanel = new JPanel();
-        profileGUIWestComponentPanel.setLayout(new BoxLayout(profileGUIWestComponentPanel,
-                BoxLayout.PAGE_AXIS));
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-
-//        for (int i = 0; i < Profile.getProfilesList().size(); i++) {
-//            if (Profile.getProfilesList().get(i).getUsername().equals(UserInput.getUsernameAndPassword()[0])) {
-//                GUIProfile = Profile.getProfilesList().get(i);
-//                break;
-//            }
-//        }
-
-        //Add 10 spaces before labels
-        nameLabel = new JLabel("          Name: " + GUIProfile.getName());
-        //Print the username label with the username entered from logging in
-        usernameLabel = new JLabel("          Username: " + GUIProfile.getUsername());
-        //Age label
-        ageLabel = new JLabel("          Age: " + GUIProfile.getAge());
-        //Email label
-        emailLabel = new JLabel("          Email: " + GUIProfile.getEmail());
-        //Website label
-        websiteLabel = new JLabel("          Website: " + GUIProfile.getWebsite());
-        //Likes/Interests label
-        likesInterestsLabel = new JLabel("          Likes/Interests: " + GUIProfile.getInterests());
-        //Friends label
-        friendsLabel = new JLabel("          Friends: " + GUIProfile.friendsList.toString());
-        //About Me label
-        aboutMeLabel = new JLabel("          About Me:");
-        aboutMeText = new JLabel("          " + GUIProfile.getAboutMe());
-
-        //Change fonts
-        Font font = new Font("Cambria", Font.BOLD, 15);
-        nameLabel.setFont(font);
-        usernameLabel.setFont(font);
-        ageLabel.setFont(font);
-        emailLabel.setFont(font);
-        websiteLabel.setFont(font);
-        likesInterestsLabel.setFont(font);
-        friendsLabel.setFont(font);
-        aboutMeLabel.setFont(font);
-
-        //Adds the components to the West panel and creates blank spaces
-        //as appropriate.
-        profileGUIWestComponentPanel.add(nameLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(usernameLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(ageLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(emailLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(websiteLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(likesInterestsLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(friendsLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        profileGUIWestComponentPanel.add(aboutMeLabel, BorderLayout.WEST);
-        profileGUIWestComponentPanel.add(aboutMeText, BorderLayout.WEST);
-        //Puts the west component panel into the west section of the
-        //profileGUIPanel
-        profileGUIPanel.add(profileGUIWestComponentPanel);
-
-        //CENTER section of panel
-
-
-
-        //Add profileGUIPanel to the JFrame profileGUIFrame, set screen size,
-        //setDefaultCloseOperation and make the frame visible.
-        profileGUIFrame.getContentPane().add(profileGUIPanel);
-        profileGUIFrame.setSize(1000, 1000);
-        profileGUIFrame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        profileGUIFrame.setVisible(true);
+        return row;
     }
 
     //A getter for GUIProfile

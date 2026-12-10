@@ -5,27 +5,22 @@ import SocialMedia.ServerAndClient.UserClient;
 import SocialMedia.UserInput;
 
 import javax.swing.*;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
+import java.util.stream.Collectors;
 import java.io.*;
 
 /**
- * The Editing Profile GUI.
- * Invoked when user clicks edit profile button in SocialProfileGUI.java.
+ * Edit Profile: one form with every field you can change, plus deleting the account.
+ * Opened from Edit profile on your own profile.
+ *
  * @author Paul Gherghetta
- * @version 12/6/2020
+ * @version 12/6/2020, remastered 2026 (a form instead of a pop-up per field; every change now reaches the server)
  */
-
 public class EditProfileGUI extends JFrame implements ActionListener {
-
     public static JLabel editProfileInstructions;
     public static JButton nameButton;
     public static JButton emailButton;
@@ -36,221 +31,120 @@ public class EditProfileGUI extends JFrame implements ActionListener {
     public static JButton doneButton;
 
     public static void createEditProfileGUI() {
-        JFrame editProfileFrame = new JFrame();
-        JPanel editProfilePanel = new JPanel();
-        //Set the layout for the panel
-        editProfilePanel.setLayout(new BoxLayout(editProfilePanel, BoxLayout.PAGE_AXIS));
+        Profile me = UserClient.profile;
 
-        //Add buttons for editing each part of the profile
-        //First, instructions should be added.
-        editProfileInstructions = new JLabel("Click on the button for the part of the current profile" +
-                " you want to edit.");
+        JTextField name = Ui.field(new JTextField(me.getName()));
+        JTextField email = Ui.field(new JTextField(me.getEmail()));
+        JTextField website = Ui.field(new JTextField(me.getWebsite()));
+        JTextField interests = Ui.field(new JTextField(me.getInterests() == null ? "" : String.join(", ", me.getInterests())));
+        JTextArea aboutMe = Ui.textArea(new JTextArea(me.getAboutMe()), 4);
+        JPasswordField password = Ui.field(new JPasswordField());
+        JPasswordField confirm = Ui.field(new JPasswordField());
+        JLabel status = Ui.status();
 
-        //Initialize buttons and add actionPerformed method to each of them
-        nameButton = new JButton("Name");
-        nameButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                //Use JOptionPane input text field to let the user enter a new name
-                //Then set the name in the GUI profile
-                JFrame setNameFrame = new JFrame();
-                String newName = JOptionPane.showInputDialog(setNameFrame,"Input new name:");
-                SocialProfileGUI.getGUIProfile().setName(newName);
-                //We need to change the corresponding username.txt file next.
-                File f = new File("UsernameFiles/" + SocialProfileGUI.getGUIProfile().getUsername() +
-                        ".txt");
-                FileReader fr = null;
-                try {
-                    fr = new FileReader(f);
-                    BufferedReader bfr = new BufferedReader(fr);
-                    String line = bfr.readLine();
-                    String name = line;
-                    //email
-                    line = bfr.readLine();
-                    String email = line;
-                    //friends
-                    line = bfr.readLine();
-                    String friends = line;
-                    //website
-                    line = bfr.readLine();
-                    String website = line;
-                    //likes/interests
-                    line = bfr.readLine();
-                    String likesInterests = line;
-                    //about me
-                    line = bfr.readLine();
-                    String aboutMe = line;
-                    //age
-                    line = bfr.readLine();
-                    String age = line;
-                    //password
-                    line = bfr.readLine();
-                    String password = line;
+        JPanel body = Ui.stack(18);
+        JPanel head = Ui.stack(4);
+        head.add(Ui.heading("Edit profile"));
+        editProfileInstructions = Ui.muted("Your username (@" + me.getUsername() + ") and age can't be changed.");
+        head.add(editProfileInstructions);
+        body.add(head);
 
-                    FileOutputStream fos = new FileOutputStream(f, false);
-                    PrintWriter pw = new PrintWriter(fos);
-                    pw.println(newName);
-                    pw.println(email);
-                    pw.println(friends);
-                    pw.println(website);
-                    pw.println(likesInterests);
-                    pw.println(aboutMe);
-                    pw.println(age);
-                    pw.println(password);
-                    pw.close();
-                } catch (IOException io) {
-                    io.printStackTrace();
-                }
+        JPanel card = Ui.card(new BorderLayout());
+        JPanel form = Ui.stack(14);
+        form.add(pair(Ui.labeled("Full name", name), Ui.labeled("Email", email)));
+        form.add(pair(Ui.labeled("Website", website), Ui.labeled("Interests (separated by commas)", interests)));
+        form.add(Ui.labeled("About me", aboutMe));
+        form.add(pair(Ui.labeled("New password", password), Ui.labeled("Confirm new password", confirm)));
+        form.add(Ui.muted("Leave the password fields empty to keep your current password."));
+        form.add(status);
+
+        JPanel actions = Ui.row(10);
+        doneButton = Ui.button("Save changes", Ui.Kind.PRIMARY);
+        JButton cancel = Ui.button("Cancel", Ui.Kind.SECONDARY);
+        cancel.addActionListener(e -> SocialProfileGUI.createProfileGUI());
+        doneButton.addActionListener(e -> {
+            String newPassword = String.valueOf(password.getPassword());
+            if (name.getText().isBlank() || email.getText().isBlank() || website.getText().isBlank()
+                    || interests.getText().isBlank() || aboutMe.getText().isBlank()) {
+                Ui.error(status, "Fill in every field.");
+                return;
             }
-        });
-
-        emailButton = new JButton("Email");
-        emailButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                JFrame setEmailFrame = new JFrame();
-                String newEmail = JOptionPane.showInputDialog(setEmailFrame, "Input new email:");
-                SocialProfileGUI.getGUIProfile().setEmail(newEmail);
-                try {
-                    UserInput.userClient.updateAccount(SocialProfileGUI.getGUIProfile());
-                } catch (IOException ioException) {
-                    ioException.printStackTrace();
-                }
+            if (!email.getText().trim().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+                Ui.error(status, "That email doesn't look right.");
+                return;
             }
-        });
-
-
-        websiteButton = new JButton("Website");
-        websiteButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                JFrame setWebsiteFrame = new JFrame();
-                String newWebsite = JOptionPane.showInputDialog(setWebsiteFrame, "Input new website:");
-                SocialProfileGUI.getGUIProfile().setWebsite(newWebsite);
-                try {
-                    UserInput.userClient.updateAccount(SocialProfileGUI.getGUIProfile());
-                } catch (IOException ioException) {
-                    ioException.printStackTrace();
-                }
+            if (!website.getText().contains(".")) {
+                Ui.error(status, "That website doesn't look right (e.g. yourname.com).");
+                return;
             }
-        });
-
-        likesInterestsButton = new JButton("Likes/Interests");
-        ArrayList<String> newLikesInterests = new ArrayList<>();
-        likesInterestsButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                JFrame setLikesInterestsFrame = new JFrame();
-                String likesInterests = null;
-                String finalStringofLikesInterests = null;
-                likesInterests = JOptionPane.showInputDialog(setLikesInterestsFrame, "Input " +
-                        "your new likes/interests.");
-                while (!likesInterests.contains(", ")) {
-                    likesInterests = JOptionPane.showInputDialog(setLikesInterestsFrame, "Input " +
-                            "your new likes/interests again.");
-                    int onlyOneLikeInterest = JOptionPane.showConfirmDialog(null, "Are " +
-                                    "you only inputting one like/interest?", "Social Profile App",
-                            JOptionPane.YES_NO_OPTION);
-                    if (onlyOneLikeInterest == JOptionPane.YES_OPTION) {
-                        newLikesInterests.add(likesInterests);
-                        SocialProfileGUI.getGUIProfile().setInterests(newLikesInterests);
-                        finalStringofLikesInterests = likesInterests;
-                        break;
-                    } else if (onlyOneLikeInterest == JOptionPane.NO_OPTION) {
-                        JOptionPane.showMessageDialog(null, "Make sure you separate " +
-                                "likes/interests by a comma and space. If you included a comma and space after " +
-                                "receiving this message, the profile will update.");
-                    }
-                }
-                if (finalStringofLikesInterests == null) {
-                    String[] splitNewLikesInterests = likesInterests.split(", ");
-                    for (String element : splitNewLikesInterests) {
-                        newLikesInterests.add(element);
-                    }
-                    SocialProfileGUI.getGUIProfile().setInterests(newLikesInterests);
-                    finalStringofLikesInterests = likesInterests;
-                }
-                try {
-                    UserInput.userClient.updateAccount(SocialProfileGUI.getGUIProfile());
-                } catch (IOException ioException) {
-                    ioException.printStackTrace();
-                }
-
+            if (!newPassword.isEmpty() && !newPassword.equals(String.valueOf(confirm.getPassword()))) {
+                Ui.error(status, "The new passwords don't match.");
+                return;
             }
-        });
-
-        aboutMeButton = new JButton("About Me");
-        aboutMeButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                JFrame setAboutMeFrame = new JFrame();
-                String newAboutMeText = JOptionPane.showInputDialog(setAboutMeFrame, "Input new information " +
-                        "about yourself." );
-                SocialProfileGUI.getGUIProfile().setAboutMe(newAboutMeText);
-                try {
-                    UserInput.userClient.updateAccount(SocialProfileGUI.getGUIProfile());
-                } catch (IOException ioException) {
-                    ioException.printStackTrace();
-                }
+            Profile profile = UserClient.profile;
+            profile.setName(name.getText().trim());
+            profile.setEmail(email.getText().trim());
+            profile.setWebsite(website.getText().trim());
+            profile.setInterests(Arrays.stream(interests.getText().split(","))
+                    .map(String::trim).filter(s -> !s.isEmpty())
+                    .collect(Collectors.toCollection(ArrayList::new)));
+            profile.setAboutMe(aboutMe.getText().trim());
+            if (!newPassword.isEmpty()) profile.setRawPassword(newPassword);
+            try {
+                UserInput.userClient.updateAccount(profile);
+                UserInput.userClient.refreshPage();
+            } catch (IOException ex) {
+                Ui.error(status, "Couldn't reach the server, so nothing was saved.");
+                return;
             }
+            SocialProfileGUI.createProfileGUI();
         });
+        actions.add(doneButton);
+        actions.add(cancel);
+        form.add(actions);
+        card.add(form);
+        body.add(card);
 
-        passwordButton = new JButton("Password");
-        passwordButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                JFrame setPasswordFrame = new JFrame();
-                String newPassword = "";
-                String confirmNewPassword = "empty";
-                while (!newPassword.equals(confirmNewPassword)) {
-                    newPassword = JOptionPane.showInputDialog(setPasswordFrame, "Input new password:");
-                    confirmNewPassword = JOptionPane.showInputDialog(setPasswordFrame, "Confirm password:");
-                    if (!newPassword.equals(confirmNewPassword)) {
-                        JOptionPane.showMessageDialog(null, "Passwords did not match!",
-                                "Social Profile App", JOptionPane.ERROR_MESSAGE);
-                    }
-                }
-                try {
-                    UserInput.userClient.updateAccount(SocialProfileGUI.getGUIProfile());
-                } catch (IOException ioException) {
-                    ioException.printStackTrace();
-                }
-            }
-        });
-
-        JButton deleteButton = new JButton("Delete Account");
+        // deleting the account, kept apart from the form
+        JPanel danger = Ui.card(new BorderLayout(16, 0));
+        JPanel text = Ui.stack(4);
+        text.add(Ui.label("Delete account", Font.BOLD, 14, Ui.TEXT));
+        text.add(Ui.muted("Removes your profile and takes you off everyone's friends list."));
+        danger.add(text, BorderLayout.CENTER);
+        JButton deleteButton = Ui.button("Delete account", Ui.Kind.DANGER);
         deleteButton.addActionListener((ActionEvent event) -> {
-            editProfileFrame.setVisible(false);
-            UserInput.makeLoginScreenVisible();
+            int answer = JOptionPane.showConfirmDialog(Ui.window(),
+                    "Delete @" + me.getUsername() + "? This can't be undone.", "Delete account",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (answer != JOptionPane.OK_OPTION) return;
             try {
                 UserInput.userClient.deleteAccount(UserClient.profile);
             } catch (IOException e) {
                 e.printStackTrace();
             }
+            UserInput.makeLoginScreenVisible();
         });
-        //Button to confirm you are done editing the profile
-        doneButton = new JButton("Done");
-        doneButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                editProfileFrame.setVisible(false);
-                SocialProfileGUI.createProfileGUI();
-            }
-        });
+        JPanel holder = new JPanel(new GridBagLayout());
+        holder.setOpaque(false);
+        holder.add(deleteButton);
+        danger.add(holder, BorderLayout.EAST);
+        body.add(danger);
 
-        //Set fonts
-        Font font = new Font("Cambria", Font.BOLD, 15);
-        editProfileInstructions.setFont(font);
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(body, BorderLayout.NORTH);
+        Ui.show("Edit profile", Ui.screen("profile", top));
+        Ui.window().getRootPane().setDefaultButton(null);
+        name.requestFocusInWindow();
+    }
 
-        //Add components to editProfilePanel
-        editProfilePanel.add(editProfileInstructions);
-        editProfilePanel.add(nameButton);
-        editProfilePanel.add(emailButton);
-        editProfilePanel.add(websiteButton);
-        editProfilePanel.add(likesInterestsButton);
-        editProfilePanel.add(aboutMeButton);
-        editProfilePanel.add(passwordButton);
-        editProfilePanel.add(deleteButton);
-        editProfilePanel.add(Box.createRigidArea(new Dimension(0, 30)));
-        editProfilePanel.add(doneButton);
-        editProfileFrame.getContentPane().add(editProfilePanel);
-        editProfileFrame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        editProfileFrame.setSize(1000, 1000);
-        editProfileFrame.setVisible(true);
-
+    private static JPanel pair(JComponent a, JComponent b) {
+        JPanel p = new JPanel(new GridLayout(1, 2, 14, 0));
+        p.setOpaque(false);
+        p.add(a);
+        p.add(b);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, p.getPreferredSize().height));
+        return p;
     }
 
     @Override

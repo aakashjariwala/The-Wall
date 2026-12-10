@@ -51,13 +51,10 @@ Run the client as many times as you like to log in as different people. If the s
 
 ## How it works
 
-```mermaid
-flowchart LR
-  c1["Swing client<br/>(UserInput + GUIs)"] -->|"commands + Profile objects<br/>over a socket"| server["CentralServer"]
-  c2["another client"] --> server
-  server -->|one thread per client| thread["ServerClientThread"]
-  thread --> store[("ServerObjectStorage<br/>UsernameFiles/")]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/architecture-dark.svg">
+  <img src="docs/readme/architecture-light.svg" alt="How the parts connect: each Swing client sends commands and Profile objects over a socket to the CentralServer, which starts one ServerClientThread per client. The threads save to ServerObjectStorage in UsernameFiles/.">
+</picture>
 
 The client sends a short command (`create profile`, `see users`, `add friend`, ...) followed by a serialized `Profile`, and the server answers with the updated list of profiles.
 

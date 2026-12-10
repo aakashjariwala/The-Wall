@@ -1,0 +1,5 @@
+flowchart LR
+  c1["Swing client<br/>(UserInput + GUIs)"] -->|"commands + Profile objects<br/>over a socket"| server["CentralServer"]
+  c2["another client"] --> server
+  server -->|one thread per client| thread["ServerClientThread"]
+  thread --> store[("ServerObjectStorage<br/>UsernameFiles/")]

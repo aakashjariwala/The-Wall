@@ -90,7 +90,7 @@ public final class Ui {
             frame = new JFrame("The Wall");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.getContentPane().setBackground(BG);
-            frame.setMinimumSize(new Dimension(640, 520));
+            frame.setMinimumSize(new Dimension(760, 520)); // the Friends page needs this much
             frame.setSize(860, 640);
             frame.setLocationRelativeTo(null);
         }
@@ -160,7 +160,9 @@ public final class Ui {
     }
 
     public static JScrollPane scroll(JComponent c) {
-        JScrollPane sp = new JScrollPane(c, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+        JPanel content = new FitWidth();
+        content.add(c, BorderLayout.CENTER);
+        JScrollPane sp = new JScrollPane(content, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         sp.setBorder(null);
         sp.getViewport().setBackground(c.getBackground() == null ? BG : c.getBackground());
@@ -169,6 +171,22 @@ public final class Ui {
         sp.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
         sp.getVerticalScrollBar().setOpaque(false);
         return sp;
+    }
+
+    /** Keeps a screen as wide as the window. Without it, a narrow window cut off the right side. */
+    private static final class FitWidth extends JPanel implements Scrollable {
+        FitWidth() {
+            super(new BorderLayout());
+            setOpaque(false);
+        }
+
+        @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        @Override public int getScrollableUnitIncrement(Rectangle r, int orientation, int direction) { return 16; }
+        @Override public int getScrollableBlockIncrement(Rectangle r, int orientation, int direction) { return r.height; }
+        @Override public boolean getScrollableTracksViewportWidth() { return true; }
+        @Override public boolean getScrollableTracksViewportHeight() {
+            return getParent() != null && getParent().getHeight() > getPreferredSize().height;
+        }
     }
 
     /** A vertical stack whose children fill the width. */

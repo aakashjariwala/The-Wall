@@ -64,9 +64,8 @@ public class FriendsGUI extends JFrame implements ActionListener {
             JComponent row = Ui.personRow(p, null);
             clickable(row, p);
             item.add(row);
-            JPanel buttons = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 4)); // one above the other when it's narrow
-            buttons.setOpaque(false);
-            buttons.setBorder(new EmptyBorder(-4, 42, 0, 0));
+            JPanel buttons = Ui.row(8);
+            buttons.setBorder(new EmptyBorder(0, 44, 0, 0));
             JButton accept = Ui.button("Accept", Ui.Kind.PRIMARY);
             accept.addActionListener(e -> act(p, UserInput.userClient::acceptFriend));
             JButton decline = Ui.button("Decline", Ui.Kind.SECONDARY);

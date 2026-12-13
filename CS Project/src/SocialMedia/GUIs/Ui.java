@@ -90,7 +90,7 @@ public final class Ui {
             frame = new JFrame("The Wall");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.getContentPane().setBackground(BG);
-            frame.setMinimumSize(new Dimension(760, 520)); // the Friends page needs this much
+            frame.setMinimumSize(new Dimension(860, 520)); // the Friends page needs this much
             frame.setSize(860, 640);
             frame.setLocationRelativeTo(null);
         }

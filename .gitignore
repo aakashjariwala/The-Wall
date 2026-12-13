@@ -1,3 +1,7 @@
 build/
+UsernameFiles/
+out/
+.idea/
+*.iml
 .shipshape/
 .DS_Store

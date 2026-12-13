@@ -3,14 +3,17 @@ package SocialMedia.ServerAndClient;
 import SocialMedia.FriendsList;
 import SocialMedia.Profile;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Represents the server
@@ -27,98 +30,47 @@ public class CentralServer {
     public static ArrayList<ServerClientThread> serverClientThreads = new ArrayList<>();
 
 
+    /**
+     * Reads every saved profile, then links up the friends. A file it can't read is set aside as
+     * "name.txt.broken", so one bad profile doesn't stop the server from starting or get deleted by the next save.
+     */
     public static void getUsersFromDatabase() {
-        File dir = new File("UsernameFiles");
-        File[] directoryListing = dir.listFiles();
-        if (directoryListing != null) {
-            for (File child : directoryListing) {
-                try {
-                    String name;
-                    String email;
-                    FriendsList friendsList;
-                    String friendsListString;
-                    String website;
-                    String interests;
-                    String aboutMe;
-                    int age;
-                    String password;
-                    BufferedReader reader;
-                    try {
-                        reader = new BufferedReader(new FileReader(child));
-                        name = reader.readLine();
-                        email = reader.readLine();
-                        friendsListString = reader.readLine();
-                        website = reader.readLine();
-                        interests = reader.readLine();
-                        aboutMe = reader.readLine();
-                        age = Integer.parseInt(reader.readLine());
-                        password = reader.readLine();
-                        serverObjectStorage.users.add(new Profile(name,
-                                age,
-                                email,
-                                website,
-                                new ArrayList<>(Arrays.asList(interests
-                                        .substring(1, interests.length() - 1)
-                                        .split(", "))),
-                                new FriendsList(),
-                                aboutMe,
-                                child.getName().strip().substring(0, child.getName().indexOf('.')),
-                                password));
-                        reader.close();
-                    } catch (IOException e) {
-                        e.printStackTrace();
-                    }
-                } catch (NumberFormatException exception) {
-                    System.out.println("File must be broken, skipping user: " + child.getName());
+        File[] files = ServerObjectStorage.directory.listFiles((dir, name) -> name.endsWith(".txt"));
+        if (files == null) return;
+        Map<Profile, String> savedFriends = new HashMap<>();
+        for (File file : files) {
+            try {
+                List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+                int last = lines.size() - 1; // the password, with the age just above it
+                String interests = lines.get(4);
+                Profile profile = new Profile(lines.get(0),
+                        Integer.parseInt(lines.get(last - 1)),
+                        lines.get(1),
+                        lines.get(3),
+                        new ArrayList<>(Arrays.asList(interests
+                                .substring(1, interests.length() - 1)
+                                .split(", "))),
+                        new FriendsList(),
+                        String.join("\n", lines.subList(5, last - 1)), // "About me" can have several lines
+                        ServerObjectStorage.usernameOf(file),
+                        lines.get(last));
+                serverObjectStorage.users.add(profile);
+                savedFriends.put(profile, lines.get(2));
+            } catch (IOException | RuntimeException e) {
+                System.out.println("File must be broken, skipping user: " + file.getName());
+                file.renameTo(new File(file.getPath() + ".broken"));
+            }
+        }
+        for (Profile profile : serverObjectStorage.users) {
+            List<String> friends = Arrays.asList(savedFriends.getOrDefault(profile, "").split(", "));
+            for (Profile other : serverObjectStorage.users) {
+                if (friends.contains(other.getUsername())) {
+                    profile.friendsList.addFriend(other);
+                    other.friendsList.addFriend(profile);
                 }
             }
         }
-
-        if (directoryListing != null) {
-            for (File child : directoryListing) {
-                try {
-                    FriendsList friendsList;
-                    String friendsListString;
-                    BufferedReader reader;
-                    Profile currentProfile = null;
-                    try {
-                        for(Profile p : serverObjectStorage.users){
-                            if(p.getUsername().equals(child.getName().substring(0,child.getName().indexOf(".")))){
-                                currentProfile = p;
-                            }
-                        }
-                        reader = new BufferedReader(new FileReader(child));
-                        reader.readLine();
-                        reader.readLine();
-                        friendsListString = reader.readLine();
-                        String[] friendsSplitUp = friendsListString.split(", "); // [Frank2, Frank3]
-                        reader.readLine();
-                        reader.readLine();
-                        reader.readLine();
-                        reader.readLine();
-                        reader.readLine();
-                        for (String f : friendsSplitUp) {
-                            for(Profile p : serverObjectStorage.users){
-                                if(p.getUsername().equals(f)){
-                                    currentProfile.friendsList.addFriend(p);
-                                    p.friendsList.addFriend(currentProfile);
-                                }
-                            }
-                        }
-                        System.out.println("Added " + currentProfile.getUsername() + "'s friends");
-                        System.out.println("-------");
-                        for(Profile p : currentProfile.friendsList.getFriends()){
-                            System.out.println(p.getUsername());
-                        }
-                        reader.close();
-                    } catch (IOException e) {
-                        e.printStackTrace();
-                    }
-                } catch (NumberFormatException exception) {
-                    System.out.println("File must be broken, skipping user: " + child.getName());
-                }
-            }
-        }
+        System.out.println("Loaded " + serverObjectStorage.users.size() + " profiles");
     }
 
     public static void main(String[] args) {

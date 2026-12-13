@@ -2,12 +2,14 @@ package SocialMedia.ServerAndClient;
 
 import SocialMedia.Profile;
 
-import javax.swing.*;
 import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.PrintWriter;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+
 /**
  * A class to store the users
  *
@@ -15,30 +17,36 @@ import java.util.ArrayList;
  * @version 12/7/20
  */
 public class ServerObjectStorage {
+    // One file per profile. Relative, so the server has to be started from the repo root.
+    public static File directory = new File("UsernameFiles");
+
     public volatile ArrayList<Profile> users = new ArrayList<>();
 
+    // Usernames can hold characters a file name can't, like a slash, so those are encoded.
+    static File fileFor(String username) {
+        return new File(directory, URLEncoder.encode(username, StandardCharsets.UTF_8) + ".txt");
+    }
+
+    static String usernameOf(File file) {
+        String name = file.getName();
+        return URLDecoder.decode(name.substring(0, name.length() - ".txt".length()), StandardCharsets.UTF_8);
+    }
+
     public synchronized void saveUsersToDatabase() {
-        File dir = new File("UsernameFiles");
-        dir.mkdirs(); // a fresh checkout or another working directory may not have it yet
-        File[] directoryListing = dir.listFiles();
-        assert directoryListing != null;
-        for(File file : directoryListing)
-            if (!file.isDirectory())
+        directory.mkdirs(); // a fresh checkout or another working directory may not have it yet
+        File[] directoryListing = directory.listFiles((dir, name) -> name.endsWith(".txt"));
+        if (directoryListing != null) {
+            for (File file : directoryListing)
                 file.delete();
 
-        if (directoryListing != null) {
             for (Profile p : users) {
-                File file = new File("UsernameFiles/" + p.getUsername() + ".txt");
-                FileOutputStream fOS = null;
+                PrintWriter pw;
                 try {
-                    fOS = new FileOutputStream(file, false);
-                } catch (FileNotFoundException fileNotFoundException) {
-                    JOptionPane.showMessageDialog(null,
-                            "File Not Found Exception thrown!", "Social Profile App",
-                            JOptionPane.ERROR_MESSAGE);
+                    pw = new PrintWriter(fileFor(p.getUsername()), StandardCharsets.UTF_8);
+                } catch (IOException e) {
+                    System.out.println("Couldn't save " + p.getUsername() + ": " + e.getMessage());
+                    continue; // the other profiles still have to be saved
                 }
-                assert fOS != null;
-                PrintWriter pw = new PrintWriter(fOS);
 
                 if (p.getName() != null)
                     pw.println(p.getName());

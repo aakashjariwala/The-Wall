@@ -5,7 +5,7 @@ import org.junit.runner.Result;
 import org.junit.runner.notification.Failure;
 
 /**
- * A class to run all of the tests in the SocialMedia.Tester class.
+ * A class to run all of the tests in the SocialMedia.Tester and SocialMedia.TestServer classes.
  *
  * @author Cole Busa
  * @version 12/5/20
@@ -16,7 +16,7 @@ public class TestRunner {
      * prints "Working Correctly!"
      */
     public static void main(String[] args) {
-        Result result = JUnitCore.runClasses(Tester.class);
+        Result result = JUnitCore.runClasses(Tester.class, TestServer.class);
 
         for (Failure failure : result.getFailures()) {
             System.out.println(failure.toString());
